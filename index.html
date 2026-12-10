@@ -15,159 +15,154 @@
 </head>
 <body class="text-gray-800 pb-24">
 
-  <header class="bg-white border-b border-gray-100 sticky top-0 z-30">
-    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+  <!-- ÁREA DA MULTIPLATAFORMA (TODAS AS LOJAS) -->
+  <div id="telaMultiplataforma" class="max-w-4xl mx-auto px-4 pt-6 space-y-5">
+    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs flex items-center justify-between gap-3">
+      <div>
+        <span class="text-[11px] font-extrabold uppercase text-[#ea1d2c]">Colombo • Paraná</span>
+        <h2 class="text-xl font-extrabold text-gray-900">Todas as Lojas</h2>
+      </div>
+      <span id="qtdLojasBadge" class="text-xs font-bold text-gray-500">0 loja(s)</span>
+    </div>
+    <div id="listaGeralLojas" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <p class="text-xs text-gray-400">Carregando restaurantes...</p>
+    </div>
+  </div>
+
+  <!-- ÁREA EXCLUSIVA DA LOJA (QUANDO ABRE PELO LINK DIRETO) -->
+  <div id="telaLojaExclusiva" style="display:none;" class="max-w-4xl mx-auto px-4 pt-6 space-y-6">
+    <header style="padding:16px; background:#0f172a; color:#fff;" class="rounded-2xl flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-[#ea1d2c] text-white flex items-center justify-center font-extrabold">
-          <i class="fa-solid fa-utensils"></i>
-        </div>
+        <img id="logoLojaExclusiva" src="" class="w-14 h-14 rounded-xl object-cover border border-white/20 hidden" />
         <div>
-          <span class="text-[10px] font-extrabold uppercase text-[#ea1d2c] block">Colombo • Paraná</span>
-          <h1 id="tituloApp" class="text-base sm:text-lg font-extrabold text-gray-900">ASSEMCO Delivery</h1>
+          <h1 id="nomeLojaExclusiva" style="margin:0;" class="text-xl font-extrabold">Carregando loja...</h1>
+          <p id="descricaoLojaExclusiva" style="margin:4px 0 0 0; opacity:0.85;" class="text-xs"></p>
+          <span id="statusLojaExclusiva" class="inline-block mt-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full"></span>
         </div>
       </div>
-
-      <button id="btnVoltarLojas" onclick="voltarParaListaLojas()" class="hidden px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-extrabold text-gray-800">
+      <button id="btnVoltarMultiplataforma" type="button" onclick="voltarMultiplataforma()"
+        class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white shrink-0">
         ← Todas as Lojas
       </button>
+    </header>
+
+    <!-- MONTAR MARMITEX -->
+    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs space-y-4">
+      <h3 class="font-extrabold text-base text-gray-900">1. Monte sua Marmitex</h3>
+      <div id="boxTamanhos" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+
+      <div>
+        <h4 class="text-xs font-extrabold uppercase text-gray-600 mb-2">Carnes / Misturas</h4>
+        <div id="boxCarnes" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div>
+        <h4 class="text-xs font-extrabold uppercase text-gray-600 mb-2">Acompanhamentos</h4>
+        <div id="boxAcomp" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div>
+        <h4 class="text-xs font-extrabold uppercase text-gray-600 mb-2">Saladas</h4>
+        <div id="boxSaladas" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">Observação da marmita</label>
+        <input id="obsMarmita" type="text" placeholder="Ex: Pouco arroz, sem cebola..." class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      </div>
+
+      <button type="button" onclick="adicionarMarmitaAoCarrinho()" class="w-full py-3 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm transition">
+        + Adicionar Marmitex ao Pedido
+      </button>
     </div>
-  </header>
 
-  <main class="max-w-4xl mx-auto px-4 pt-6 space-y-6">
-    <section id="secaoLojas" class="space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-extrabold text-gray-900">Restaurantes Conveniados</h2>
-        <span id="qtdLojasBadge" class="text-xs font-bold text-gray-500">0 loja(s)</span>
-      </div>
-      <div id="listaLojas" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <p class="text-xs text-gray-400">Carregando restaurantes...</p>
-      </div>
-    </section>
+    <!-- PRODUTOS DA LOJA -->
+    <main id="produtosLojaExclusiva" style="padding:16px;" class="bg-white rounded-2xl border border-gray-100 shadow-xs space-y-3"></main>
 
-    <section id="secaoCardapio" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs flex items-center gap-4">
-        <img id="lojaDetalheLogo" src="" class="w-16 h-16 rounded-xl object-cover border" />
-        <div class="flex-1">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h2 id="lojaDetalheNome" class="text-xl font-extrabold text-gray-900"></h2>
-            <span id="lojaDetalheStatus" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full"></span>
-          </div>
-          <p id="lojaDetalheCategoria" class="text-xs text-gray-500 mt-0.5"></p>
-          <p id="lojaDetalheTempo" class="text-xs text-gray-600 font-semibold mt-1"></p>
-        </div>
+    <!-- CARRINHO E FINALIZAÇÃO -->
+    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs space-y-4">
+      <h3 class="font-extrabold text-base text-gray-900">Finalizar Pedido</h3>
+      <div id="boxCarrinhoItens" class="space-y-2 text-xs border-b pb-3">
+        <p class="text-gray-400">Nenhum item adicionado ainda.</p>
       </div>
 
-      <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs space-y-4">
-        <h3 class="font-extrabold text-base text-gray-900">1. Escolha o Tamanho da Marmitex</h3>
-        <div id="boxTamanhos" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
-
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <h4 class="text-xs font-extrabold uppercase text-gray-600 mb-2">Carnes / Misturas</h4>
-          <div id="boxCarnes" class="flex flex-wrap gap-2"></div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Seu Nome *</label>
+          <input id="cliNome" type="text" placeholder="Ex: samir" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
         </div>
-
         <div>
-          <h4 class="text-xs font-extrabold uppercase text-gray-600 mb-2">Acompanhamentos</h4>
-          <div id="boxAcomp" class="flex flex-wrap gap-2"></div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Seu WhatsApp *</label>
+          <input id="cliWhatsapp" type="tel" placeholder="41999999999" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
         </div>
-
-        <div>
-          <h4 class="text-xs font-extrabold uppercase text-gray-600 mb-2">Saladas</h4>
-          <div id="boxSaladas" class="flex flex-wrap gap-2"></div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1">Observação da marmita (opcional)</label>
-          <input id="obsMarmita" type="text" placeholder="Ex: Pouco arroz, sem cebola..." class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-        </div>
-
-        <button onclick="adicionarMarmitaAoCarrinho()" class="w-full py-3 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm transition">
-          + Adicionar Marmitex ao Pedido
-        </button>
       </div>
 
-      <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs space-y-3">
-        <h3 class="font-extrabold text-base text-gray-900">2. Bebidas e Extras</h3>
-        <div id="boxProdutos" class="space-y-2.5"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Bairro *</label>
+          <select id="cliBairro" onchange="atualizarRuasEBairro()" class="w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white">
+            <option value="">Selecione o bairro...</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Rua / Logradouro *</label>
+          <input id="cliRua" list="datalistRuasBairro" type="text" placeholder="Ex: Rua Azalea" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+          <datalist id="datalistRuasBairro"></datalist>
+        </div>
       </div>
 
-      <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs space-y-4">
-        <h3 class="font-extrabold text-base text-gray-900">3. Seu Pedido e Entrega</h3>
-        <div id="boxCarrinhoItens" class="space-y-2 text-xs border-b pb-3">
-          <p class="text-gray-400">Nenhum item adicionado ainda.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Número / Complemento *</label>
+          <input id="cliNumero" type="text" placeholder="Ex: 254" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Seu Nome *</label>
-            <input id="cliNome" type="text" placeholder="Nome completo" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Seu WhatsApp *</label>
-            <input id="cliWhatsapp" type="tel" placeholder="41999999999" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-          </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Forma de Pagamento *</label>
+          <select id="cliPagamento" onchange="atualizarTotaisCheckout()" class="w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white">
+            <option value="Convênio ASSEMCO (Desconto em Folha)">Convênio ASSEMCO (Desconto em Folha)</option>
+            <option value="PIX">PIX</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Cartão na Entrega">Cartão na Entrega</option>
+          </select>
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Bairro *</label>
-            <select id="cliBairro" onchange="atualizarRuasEBairro()" class="w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white">
-              <option value="">Selecione o bairro...</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Rua / Logradouro *</label>
-            <input id="cliRua" list="datalistRuasBairro" type="text" placeholder="Digite ou selecione a rua" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-            <datalist id="datalistRuasBairro"></datalist>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Número / Complemento *</label>
-            <input id="cliNumero" type="text" placeholder="Ex: 254, Casa 2" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Forma de Pagamento *</label>
-            <select id="cliPagamento" onchange="atualizarTotaisCheckout()" class="w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white">
-              <option value="Convênio ASSEMCO (Desconto em Folha)">Convênio ASSEMCO (Desconto em Folha)</option>
-              <option value="PIX">PIX</option>
-              <option value="Dinheiro">Dinheiro</option>
-              <option value="Cartão na Entrega">Cartão na Entrega</option>
-            </select>
-          </div>
-        </div>
-
-        <div id="boxCodigoAssemco">
-          <label class="block text-xs font-bold text-gray-700 mb-1">Código de Associado ASSEMCO *</label>
-          <input id="cliCodigoAssemco" type="text" oninput="atualizarTotaisCheckout()" placeholder="Ex: 200783" class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold" />
-        </div>
-
-        <div class="bg-gray-50 rounded-xl p-4 border space-y-1.5 text-xs sm:text-sm">
-          <div class="flex justify-between">
-            <span>Subtotal dos itens:</span>
-            <strong id="resSubtotal">R$ 0,00</strong>
-          </div>
-          <div class="flex justify-between">
-            <span>Taxa de entrega:</span>
-            <strong id="resTaxaEntrega">R$ 0,00</strong>
-          </div>
-          <div id="linhaTaxaPlataforma" class="flex justify-between text-[#ea1d2c]">
-            <span>Taxa da plataforma (R$ 0,05 associado + R$ 0,05 loja):</span>
-            <strong id="resTaxaPlataforma">R$ 0,00</strong>
-          </div>
-          <div class="flex justify-between text-base font-extrabold text-gray-900 pt-2 border-t">
-            <span>TOTAL:</span>
-            <span id="resTotal">R$ 0,00</span>
-          </div>
-        </div>
-
-        <button onclick="finalizarPedido()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm transition">
-          Enviar Pedido
-        </button>
       </div>
-    </section>
-  </main>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">Código Associado ASSEMCO *</label>
+        <input id="cliCodigoAssemco" type="text" oninput="atualizarTotaisCheckout()" placeholder="Ex: 200783" class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold" />
+      </div>
+
+      <!-- RESUMO COM R$ 0,05 ASSOCIADO + R$ 0,05 LOJA = R$ 0,10 NO TOTAL -->
+      <div class="bg-gray-50 rounded-xl p-4 border space-y-1.5 text-xs sm:text-sm">
+        <div class="flex justify-between">
+          <span>Subtotal:</span>
+          <strong id="resSubtotal">R$ 0,00</strong>
+        </div>
+        <div class="flex justify-between">
+          <span>Taxa de Entrega:</span>
+          <strong id="resTaxaEntrega">R$ 0,00</strong>
+        </div>
+        <div id="linhaTaxaPlataforma" class="flex justify-between text-[#ea1d2c]">
+          <span>Taxa Plataforma (R$ 0,05 assoc + R$ 0,05 loja):</span>
+          <strong id="resTaxaPlataforma">R$ 0,00</strong>
+        </div>
+        <div class="flex justify-between text-base font-extrabold text-gray-900 pt-2 border-t">
+          <span>TOTAL:</span>
+          <span id="resTotal">R$ 0,00</span>
+        </div>
+      </div>
+
+      <button type="button" onclick="finalizarPedido()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm transition">
+        Enviar Pedido
+      </button>
+    </div>
+  </div>
+
+  <!-- TELA CASO A LOJA NÃO EXISTA OU ESTEJA INATIVA -->
+  <div id="telaLojaIndisponivel" style="display:none; text-align:center; padding:40px;">
+    <h2 class="text-xl font-extrabold text-gray-900">Loja não encontrada ou indisponível</h2>
+    <p class="text-sm text-gray-500 mt-1">Verifique o link enviado pelo estabelecimento.</p>
+  </div>
 
   <script>
     const TAXA_ASSOCIADO = 0.05;
@@ -185,211 +180,253 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
+    // Lê o parâmetro ?loja=... da URL
     const params = new URLSearchParams(window.location.search);
-    const lojaParamId = (params.get('loja') || '').trim();
+    const lojaParam = (params.get("loja") || "").trim();
 
-    let lojasMap = {};
-    let associadosMap = {};
-    let ruasColomboMap = {};
-    let lojaAtualId = lojaParamId || null;
+    let lojasCache = {};
+    let associadosCache = {};
+    let ruasColomboCache = {};
+    let lojaAtualId = lojaParam || null;
+    let dadosLojaAtual = null;
     let tamanhoSelecionado = null;
     let carrinho = [];
 
     function formatBRL(v) {
-      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
 
     function normalizarTexto(t) {
-      return String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return String(t || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
     function normalizarChaveCodigo(c) {
-      return String(c || '').trim().toUpperCase().replace(/[.#$[\]/]/g, '_');
+      return String(c || "").trim().toUpperCase().replace(/[.#$[\]/]/g, "_");
     }
 
-    db.ref('associados').on('value', (snap) => {
-      associadosMap = snap.val() || {};
+    db.ref("associados").on("value", (snap) => {
+      associadosCache = snap.val() || {};
       atualizarTotaisCheckout();
     });
 
-    db.ref('ruas_colombo').on('value', (snap) => {
-      ruasColomboMap = snap.val() || {};
-      if (lojaAtualId && lojasMap[lojaAtualId]) {
+    db.ref("ruas_colombo").on("value", (snap) => {
+      ruasColomboCache = snap.val() || {};
+      if (lojaAtualId && dadosLojaAtual) {
         atualizarRuasEBairro();
       }
     });
 
-    db.ref('restaurantes').on('value', (snap) => {
-      lojasMap = snap.val() || {};
-      if (lojaParamId) {
-        if (lojasMap[lojaParamId] && lojasMap[lojaParamId].ativo !== false) {
-          abrirLoja(lojaParamId, true);
-        } else {
-          document.getElementById('secaoLojas').classList.remove('hidden');
-          document.getElementById('listaLojas').innerHTML = `<p class="text-sm text-red-600 font-bold">Loja não encontrada ou indisponível.</p>`;
-        }
+    db.ref("restaurantes").on("value", (snap) => {
+      lojasCache = snap.val() || {};
+      if (lojaParam) {
+        document.getElementById("telaMultiplataforma").style.display = "none";
+        document.getElementById("btnVoltarMultiplataforma").classList.add("hidden");
+        carregarApenasUmaLoja(lojaParam);
       } else {
-        renderListaLojas();
-        if (lojaAtualId && lojasMap[lojaAtualId]) {
-          renderDetalheLoja(lojaAtualId);
+        if (lojaAtualId) {
+          carregarApenasUmaLoja(lojaAtualId);
+        } else {
+          carregarTodasAsLojas();
         }
       }
     });
 
-    function renderListaLojas() {
-      const container = document.getElementById('listaLojas');
-      const entries = Object.entries(lojasMap).filter(([, l]) => l && l.ativo !== false);
-      document.getElementById('qtdLojasBadge').textContent = `${entries.length} loja(s)`;
+    if (lojaParam) {
+      // MODO LOJA EXCLUSIVA: oculta a multiplataforma
+      document.getElementById("telaMultiplataforma").style.display = "none";
+      document.getElementById("telaLojaExclusiva").style.display = "block";
+      carregarApenasUmaLoja(lojaParam);
+    } else {
+      // MODO MULTIPLATAFORMA NORMAL
+      carregarTodasAsLojas();
+    }
+
+    function voltarMultiplataforma() {
+      if (lojaParam) return;
+      lojaAtualId = null;
+      dadosLojaAtual = null;
+      carrinho = [];
+      document.title = "ASSEMCO Delivery | Colombo - PR";
+      document.getElementById("telaLojaExclusiva").style.display = "none";
+      document.getElementById("telaLojaIndisponivel").style.display = "none";
+      document.getElementById("telaMultiplataforma").style.display = "block";
+      carregarTodasAsLojas();
+    }
+
+    function abrirLojaExclusiva(idLoja) {
+      lojaAtualId = idLoja;
+      document.getElementById("telaMultiplataforma").style.display = "none";
+      document.getElementById("telaLojaIndisponivel").style.display = "none";
+      document.getElementById("telaLojaExclusiva").style.display = "block";
+      if (!lojaParam) {
+        document.getElementById("btnVoltarMultiplataforma").classList.remove("hidden");
+      }
+      carregarApenasUmaLoja(idLoja);
+    }
+
+    function carregarApenasUmaLoja(idLoja) {
+      const refLoja = lojasCache[idLoja]
+        ? Promise.resolve({ val: () => lojasCache[idLoja] })
+        : firebase.database().ref("restaurantes/" + idLoja).once("value");
+
+      refLoja.then((snap) => {
+        const dados = snap.val();
+
+        if (!dados || dados.ativo === false) {
+          document.getElementById("telaLojaExclusiva").style.display = "none";
+          document.getElementById("telaLojaIndisponivel").style.display = "block";
+          return;
+        }
+
+        lojaAtualId = idLoja;
+        dadosLojaAtual = dados;
+
+        // Preenche os dados apenas dessa loja
+        document.title = dados.nome;
+        document.getElementById("nomeLojaExclusiva").innerText = dados.nome;
+        document.getElementById("descricaoLojaExclusiva").innerText = dados.categoria || dados.descricao || "";
+
+        const logoEl = document.getElementById("logoLojaExclusiva");
+        if (dados.logo) {
+          logoEl.src = dados.logo;
+          logoEl.classList.remove("hidden");
+        } else {
+          logoEl.classList.add("hidden");
+        }
+
+        const statusEl = document.getElementById("statusLojaExclusiva");
+        statusEl.innerText = dados.aberto ? "Aberta" : "Fechada";
+        statusEl.className = `inline-block mt-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${dados.aberto ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}`;
+
+        // Monta marmitex da loja
+        const cardapio = dados.cardapio || {};
+        const tamanhos = cardapio.tamanhos ? Object.entries(cardapio.tamanhos) : [];
+        if (!tamanhoSelecionado && tamanhos.length) {
+          tamanhoSelecionado = { id: tamanhos[0][0], ...tamanhos[0][1] };
+        }
+
+        document.getElementById("boxTamanhos").innerHTML = tamanhos.map(([tid, t]) => {
+          const ativo = tamanhoSelecionado && tamanhoSelecionado.id === tid;
+          return `
+            <button type="button" onclick='selecionarTamanho(${JSON.stringify({ id: tid, ...t })})'
+              class="p-3 rounded-xl border text-left transition ${ativo ? "border-[#ea1d2c] bg-red-50/70" : "border-gray-200 bg-white"}">
+              <div class="font-extrabold text-xs text-gray-900">${t.nome}</div>
+              <div class="text-xs font-bold text-[#ea1d2c] mt-0.5">${formatBRL(t.preco)}</div>
+            </button>`;
+        }).join("");
+
+        const montarChips = (txt, nameAttr) => {
+          const linhas = String(txt || "").split(/\n+/).map(s => s.trim()).filter(Boolean);
+          if (!linhas.length) return `<span class="text-xs text-gray-400">Não informado hoje.</span>`;
+          return linhas.map(item => `
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs cursor-pointer bg-gray-50">
+              <input type="checkbox" name="${nameAttr}" value="${item.replace(/"/g, "&quot;")}" class="accent-[#ea1d2c]" />
+              <span>${item}</span>
+            </label>`).join("");
+        };
+
+        document.getElementById("boxCarnes").innerHTML = montarChips(cardapio.carnes, "chipCarne");
+        document.getElementById("boxAcomp").innerHTML = montarChips(cardapio.acompanhamentos, "chipAcomp");
+        document.getElementById("boxSaladas").innerHTML = montarChips(cardapio.saladas, "chipSalada");
+
+        // Renderiza somente os produtos desta loja
+        const containerProdutos = document.getElementById("produtosLojaExclusiva");
+        containerProdutos.innerHTML = `<h3 class="font-extrabold text-base text-gray-900 mb-2">Bebidas e Extras</h3>`;
+
+        const produtos = dados.produtos || {};
+        const prodKeys = Object.keys(produtos);
+        if (!prodKeys.length) {
+          containerProdutos.innerHTML += `<p class="text-xs text-gray-400">Nenhum produto extra cadastrado nesta loja.</p>`;
+        } else {
+          prodKeys.forEach((prodId) => {
+            const p = produtos[prodId];
+            containerProdutos.innerHTML += `
+              <div style="border:1px solid #e2e8f0; border-radius:8px; padding:12px; margin-bottom:10px;" class="flex items-center justify-between gap-3">
+                <div>
+                  <strong>${p.nome}</strong> - R$ ${Number(p.preco || 0).toFixed(2)}
+                  ${p.descricao ? `<div class="text-xs text-gray-500">${p.descricao}</div>` : ""}
+                </div>
+                <button type="button" onclick='adicionarProdutoAoCarrinho(${JSON.stringify({ id: prodId, ...p })})'
+                  class="px-3 py-2 rounded-xl bg-gray-900 text-white text-xs font-extrabold">+ Add</button>
+              </div>
+            `;
+          });
+        }
+
+        // Bairros da loja
+        const selectBairro = document.getElementById("cliBairro");
+        const bairroAnterior = selectBairro.value;
+        const bairros = dados.bairros ? Object.entries(dados.bairros) : [];
+        selectBairro.innerHTML = `<option value="">Selecione o bairro...</option>` + bairros.map(([, b]) =>
+          `<option value="${b.nome}">${b.nome} (${formatBRL(b.taxa)})</option>`
+        ).join("");
+        if (bairroAnterior) selectBairro.value = bairroAnterior;
+
+        atualizarRuasEBairro();
+        renderCarrinho();
+      });
+    }
+
+    function carregarTodasAsLojas() {
+      const container = document.getElementById("listaGeralLojas");
+      const entries = Object.entries(lojasCache).filter(([, l]) => l && l.ativo !== false);
+      document.getElementById("qtdLojasBadge").textContent = `${entries.length} loja(s)`;
 
       if (!entries.length) {
-        container.innerHTML = `<p class="text-xs text-gray-400">Nenhum restaurante disponível no momento.</p>`;
+        container.innerHTML = `<p class="text-xs text-gray-400">Nenhum restaurante cadastrado no momento.</p>`;
         return;
       }
 
       container.innerHTML = entries.map(([id, l]) => `
-        <div onclick="abrirLoja('${id}')" class="cursor-pointer bg-white rounded-2xl p-4 border border-gray-100 shadow-xs hover:border-[#ea1d2c] transition flex items-center gap-3.5">
-          <img src="${l.logo || 'https://placehold.co/100x100/ea1d2c/ffffff?text=LOJA'}" class="w-16 h-16 rounded-xl object-cover border shrink-0" />
+        <div onclick="abrirLojaExclusiva('${id}')" class="cursor-pointer bg-white rounded-2xl p-4 border border-gray-100 shadow-xs hover:border-[#ea1d2c] transition flex items-center gap-3.5">
+          <img src="${l.logo || "https://placehold.co/100x100/0f172a/ffffff?text=LOJA"}" class="w-16 h-16 rounded-xl object-cover border shrink-0" />
           <div class="min-w-0 flex-1">
             <h3 class="font-extrabold text-gray-900 truncate">${l.nome}</h3>
-            <p class="text-xs text-gray-500 truncate">${l.categoria || 'Marmitex e Refeições'}</p>
+            <p class="text-xs text-gray-500 truncate">${l.categoria || "Marmitex e Refeições"}</p>
             <div class="flex items-center gap-2 mt-1.5">
-              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${l.aberto ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
-                ${l.aberto ? 'Aberta' : 'Fechada'}
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${l.aberto ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}">
+                ${l.aberto ? "Aberta" : "Fechada"}
               </span>
-              <span class="text-[11px] text-gray-500">${l.tempoEntrega || '35-50 min'}</span>
+              <span class="text-[11px] text-gray-500">${l.tempoEntrega || "35-50 min"}</span>
             </div>
           </div>
         </div>
-      `).join('');
-    }
-
-    function voltarParaListaLojas() {
-      if (lojaParamId) return;
-      lojaAtualId = null;
-      carrinho = [];
-      document.getElementById('btnVoltarLojas').classList.add('hidden');
-      document.getElementById('secaoCardapio').classList.add('hidden');
-      document.getElementById('secaoLojas').classList.remove('hidden');
-      document.getElementById('tituloApp').textContent = 'ASSEMCO Delivery';
-    }
-
-    function abrirLoja(id, exclusiva = false) {
-      lojaAtualId = id;
-      document.getElementById('secaoLojas').classList.add('hidden');
-      document.getElementById('secaoCardapio').classList.remove('hidden');
-      if (!exclusiva && !lojaParamId) {
-        document.getElementById('btnVoltarLojas').classList.remove('hidden');
-      }
-      renderDetalheLoja(id);
-    }
-
-    function renderDetalheLoja(id) {
-      const l = lojasMap[id];
-      if (!l) return;
-
-      document.getElementById('tituloApp').textContent = l.nome;
-      document.getElementById('lojaDetalheLogo').src = l.logo || 'https://placehold.co/100x100/ea1d2c/ffffff?text=LOJA';
-      document.getElementById('lojaDetalheNome').textContent = l.nome;
-      document.getElementById('lojaDetalheCategoria').textContent = l.categoria || 'Marmitex e Refeições';
-      document.getElementById('lojaDetalheTempo').textContent = `Tempo estimado: ${l.tempoEntrega || '35-50 min'}`;
-
-      const statusEl = document.getElementById('lojaDetalheStatus');
-      statusEl.textContent = l.aberto ? 'Aberta' : 'Fechada';
-      statusEl.className = `text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${l.aberto ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`;
-
-      const cardapio = l.cardapio || {};
-      const tamanhos = cardapio.tamanhos ? Object.entries(cardapio.tamanhos) : [];
-      if (!tamanhoSelecionado && tamanhos.length) {
-        tamanhoSelecionado = { id: tamanhos[0][0], ...tamanhos[0][1] };
-      }
-
-      document.getElementById('boxTamanhos').innerHTML = tamanhos.map(([tid, t]) => {
-        const ativo = tamanhoSelecionado && tamanhoSelecionado.id === tid;
-        return `
-          <button type="button" onclick='selecionarTamanho(${JSON.stringify({ id: tid, ...t })})'
-            class="p-3 rounded-xl border text-left transition ${ativo ? 'border-[#ea1d2c] bg-red-50/70' : 'border-gray-200 bg-white'}">
-            <div class="font-extrabold text-xs text-gray-900">${t.nome}</div>
-            <div class="text-xs font-bold text-[#ea1d2c] mt-0.5">${formatBRL(t.preco)}</div>
-          </button>`;
-      }).join('');
-
-      const montarChips = (txt, nameAttr, tipo) => {
-        const linhas = String(txt || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
-        if (!linhas.length) return `<span class="text-xs text-gray-400">Não informado hoje.</span>`;
-        return linhas.map(item => `
-          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs cursor-pointer bg-gray-50">
-            <input type="${tipo}" name="${nameAttr}" value="${item.replace(/"/g, '&quot;')}" class="accent-[#ea1d2c]" />
-            <span>${item}</span>
-          </label>`).join('');
-      };
-
-      document.getElementById('boxCarnes').innerHTML = montarChips(cardapio.carnes, 'chipCarne', 'checkbox');
-      document.getElementById('boxAcomp').innerHTML = montarChips(cardapio.acompanhamentos, 'chipAcomp', 'checkbox');
-      document.getElementById('boxSaladas').innerHTML = montarChips(cardapio.saladas, 'chipSalada', 'checkbox');
-
-      const produtos = l.produtos ? Object.entries(l.produtos) : [];
-      document.getElementById('boxProdutos').innerHTML = produtos.length ? produtos.map(([pid, p]) => `
-        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border bg-gray-50">
-          <div class="flex items-center gap-3">
-            <img src="${p.imagem || 'https://placehold.co/60x60'}" class="w-12 h-12 rounded-lg object-cover border" />
-            <div>
-              <div class="font-bold text-xs text-gray-900">${p.nome}</div>
-              ${p.descricao ? `<div class="text-[11px] text-gray-500">${p.descricao}</div>` : ''}
-              <div class="text-xs font-extrabold text-[#ea1d2c]">${formatBRL(p.preco)}</div>
-            </div>
-          </div>
-          <button type="button" onclick='adicionarProdutoAoCarrinho(${JSON.stringify({ id: pid, ...p })})'
-            class="px-3 py-2 rounded-xl bg-gray-900 text-white text-xs font-extrabold">+ Add</button>
-        </div>`).join('') : `<p class="text-xs text-gray-400">Nenhum produto extra cadastrado.</p>`;
-
-      const selectBairro = document.getElementById('cliBairro');
-      const bairroAnterior = selectBairro.value;
-      const bairros = l.bairros ? Object.entries(l.bairros) : [];
-      selectBairro.innerHTML = `<option value="">Selecione o bairro...</option>` + bairros.map(([bid, b]) =>
-        `<option value="${b.nome}">${b.nome} (${formatBRL(b.taxa)})</option>`
-      ).join('');
-      if (bairroAnterior) selectBairro.value = bairroAnterior;
-
-      atualizarRuasEBairro();
-      renderCarrinho();
+      `).join("");
     }
 
     function selecionarTamanho(t) {
       tamanhoSelecionado = t;
-      renderDetalheLoja(lojaAtualId);
+      carregarApenasUmaLoja(lojaAtualId);
     }
 
     function adicionarMarmitaAoCarrinho() {
-      const l = lojasMap[lojaAtualId];
-      if (!l) return;
-      if (!l.aberto) return alert('Esta loja está fechada no momento.');
-      if (!tamanhoSelecionado) return alert('Selecione o tamanho da marmitex.');
+      if (!dadosLojaAtual || !dadosLojaAtual.aberto) return alert("Esta loja está fechada no momento.");
+      if (!tamanhoSelecionado) return alert("Selecione o tamanho da marmitex.");
 
       const carnes = [...document.querySelectorAll('input[name="chipCarne"]:checked')].map(i => i.value);
       const acomp = [...document.querySelectorAll('input[name="chipAcomp"]:checked')].map(i => i.value);
       const saladas = [...document.querySelectorAll('input[name="chipSalada"]:checked')].map(i => i.value);
-      const obs = document.getElementById('obsMarmita').value.trim();
+      const obs = document.getElementById("obsMarmita").value.trim();
 
       const partes = [];
-      if (carnes.length) partes.push(`Carnes: ${carnes.join(', ')}`);
-      if (acomp.length) partes.push(`Acomp: ${acomp.join(', ')}`);
-      if (saladas.length) partes.push(`Salada: ${saladas.join(', ')}`);
+      if (carnes.length) partes.push(`Carnes: ${carnes.join(", ")}`);
+      if (acomp.length) partes.push(`Acomp: ${acomp.join(", ")}`);
+      if (saladas.length) partes.push(`Salada: ${saladas.join(", ")}`);
       if (obs) partes.push(`Obs: ${obs}`);
 
       carrinho.push({
         nome: `Marmitex (${tamanhoSelecionado.nome})`,
         preco: Number(tamanhoSelecionado.preco || 0),
         qtd: 1,
-        detalhes: partes.join(' | ')
+        detalhes: partes.join(" | ")
       });
 
-      document.getElementById('obsMarmita').value = '';
+      document.getElementById("obsMarmita").value = "";
       renderCarrinho();
     }
 
     function adicionarProdutoAoCarrinho(prod) {
-      const l = lojasMap[lojaAtualId];
-      if (!l || !l.aberto) return alert('Esta loja está fechada no momento.');
+      if (!dadosLojaAtual || !dadosLojaAtual.aberto) return alert("Esta loja está fechada no momento.");
       const existente = carrinho.find(i => i.nome === prod.nome && !i.detalhes);
       if (existente) {
         existente.qtd += 1;
@@ -398,7 +435,7 @@
           nome: prod.nome,
           preco: Number(prod.preco || 0),
           qtd: 1,
-          detalhes: prod.descricao || ''
+          detalhes: prod.descricao || ""
         });
       }
       renderCarrinho();
@@ -410,7 +447,7 @@
     }
 
     function renderCarrinho() {
-      const box = document.getElementById('boxCarrinhoItens');
+      const box = document.getElementById("boxCarrinhoItens");
       if (!carrinho.length) {
         box.innerHTML = `<p class="text-gray-400">Nenhum item adicionado ainda.</p>`;
       } else {
@@ -418,53 +455,51 @@
           <div class="flex items-start justify-between gap-2 bg-gray-50 p-2.5 rounded-lg border">
             <div>
               <div class="font-extrabold text-gray-900">${it.qtd}x ${it.nome} — ${formatBRL(it.preco * it.qtd)}</div>
-              ${it.detalhes ? `<div class="text-[11px] text-gray-500">${it.detalhes}</div>` : ''}
+              ${it.detalhes ? `<div class="text-[11px] text-gray-500">${it.detalhes}</div>` : ""}
             </div>
             <button type="button" onclick="removerItemCarrinho(${idx})" class="text-red-600 font-bold text-xs">Remover</button>
-          </div>`).join('');
+          </div>`).join("");
       }
       atualizarTotaisCheckout();
     }
 
     function obterTaxaEntregaAtual() {
-      const l = lojasMap[lojaAtualId];
-      const bairroNome = document.getElementById('cliBairro').value;
-      if (!l || !l.bairros || !bairroNome) return 0;
-      const encontrado = Object.values(l.bairros).find(b => normalizarTexto(b.nome) === normalizarTexto(bairroNome));
+      const bairroNome = document.getElementById("cliBairro").value;
+      if (!dadosLojaAtual || !dadosLojaAtual.bairros || !bairroNome) return 0;
+      const encontrado = Object.values(dadosLojaAtual.bairros).find(b => normalizarTexto(b.nome) === normalizarTexto(bairroNome));
       return encontrado ? Number(encontrado.taxa || 0) : 0;
     }
 
     function atualizarRuasEBairro() {
-      const l = lojasMap[lojaAtualId];
-      const bairroNome = document.getElementById('cliBairro').value;
-      const dl = document.getElementById('datalistRuasBairro');
+      const bairroNome = document.getElementById("cliBairro").value;
+      const dl = document.getElementById("datalistRuasBairro");
       const alvo = normalizarTexto(bairroNome);
 
-      const baseRuas = Object.values(ruasColomboMap)
+      const baseRuas = Object.values(ruasColomboCache)
         .filter(r => normalizarTexto(r.bairro) === alvo)
-        .map(r => String(r.rua || '').trim())
+        .map(r => String(r.rua || "").trim())
         .filter(Boolean);
 
       let ruasAtivas = [...new Set(baseRuas)];
-      if (l && l.bairros && bairroNome) {
-        const bObj = Object.values(l.bairros).find(b => normalizarTexto(b.nome) === alvo);
+      if (dadosLojaAtual && dadosLojaAtual.bairros && bairroNome) {
+        const bObj = Object.values(dadosLojaAtual.bairros).find(b => normalizarTexto(b.nome) === alvo);
         if (bObj && Array.isArray(bObj.ruas) && bObj.ruas.length) {
           ruasAtivas = bObj.ruas.filter(r => ruasAtivas.includes(r));
         }
       }
-      ruasAtivas.sort((a, b) => a.localeCompare(b, 'pt-BR'));
-      dl.innerHTML = ruasAtivas.map(r => `<option value="${r}"></option>`).join('');
+      ruasAtivas.sort((a, b) => a.localeCompare(b, "pt-BR"));
+      dl.innerHTML = ruasAtivas.map(r => `<option value="${r}"></option>`).join("");
       atualizarTotaisCheckout();
     }
 
     function isPedidoAssociadoAtivo() {
-      const pag = normalizarTexto(document.getElementById('cliPagamento').value);
-      const codRaw = (document.getElementById('cliCodigoAssemco').value || '').trim();
+      const pag = normalizarTexto(document.getElementById("cliPagamento").value);
+      const codRaw = (document.getElementById("cliCodigoAssemco").value || "").trim();
       if (!codRaw) return false;
       const chave = normalizarChaveCodigo(codRaw);
-      const assoc = associadosMap[chave];
+      const assoc = associadosCache[chave];
       const codValido = Boolean(assoc && assoc.ativo !== false);
-      return pag.includes('convenio') || codValido;
+      return pag.includes("convenio") || codValido;
     }
 
     function atualizarTotaisCheckout() {
@@ -476,36 +511,35 @@
       const taxaPlataforma = Number((taxaAssociado + taxaLoja).toFixed(2));
       const total = Number((subtotal + taxaEntrega + taxaPlataforma).toFixed(2));
 
-      document.getElementById('resSubtotal').textContent = formatBRL(subtotal);
-      document.getElementById('resTaxaEntrega').textContent = formatBRL(taxaEntrega);
-      document.getElementById('resTaxaPlataforma').textContent = formatBRL(taxaPlataforma);
-      document.getElementById('resTotal').textContent = formatBRL(total);
+      document.getElementById("resSubtotal").textContent = formatBRL(subtotal);
+      document.getElementById("resTaxaEntrega").textContent = formatBRL(taxaEntrega);
+      document.getElementById("resTaxaPlataforma").textContent = formatBRL(taxaPlataforma);
+      document.getElementById("resTotal").textContent = formatBRL(total);
     }
 
     async function finalizarPedido() {
-      const l = lojasMap[lojaAtualId];
-      if (!l) return alert('Selecione um restaurante.');
-      if (!l.aberto) return alert('Este restaurante está fechado no momento.');
-      if (!carrinho.length) return alert('Adicione pelo menos um item ao pedido.');
+      if (!dadosLojaAtual || !lojaAtualId) return alert("Loja não encontrada.");
+      if (!dadosLojaAtual.aberto) return alert("Esta loja está fechada no momento.");
+      if (!carrinho.length) return alert("Adicione pelo menos um item ao pedido.");
 
-      const nome = document.getElementById('cliNome').value.trim();
-      const whatsapp = document.getElementById('cliWhatsapp').value.trim();
-      const bairro = document.getElementById('cliBairro').value.trim();
-      const rua = document.getElementById('cliRua').value.trim();
-      const numero = document.getElementById('cliNumero').value.trim();
-      const pagamento = document.getElementById('cliPagamento').value;
-      const codigoAssemco = document.getElementById('cliCodigoAssemco').value.trim();
+      const nome = document.getElementById("cliNome").value.trim();
+      const whatsapp = document.getElementById("cliWhatsapp").value.trim();
+      const bairro = document.getElementById("cliBairro").value.trim();
+      const rua = document.getElementById("cliRua").value.trim();
+      const numero = document.getElementById("cliNumero").value.trim();
+      const pagamento = document.getElementById("cliPagamento").value;
+      const codigoAssemco = document.getElementById("cliCodigoAssemco").value.trim();
 
       if (!nome || !whatsapp || !bairro || !rua || !numero) {
-        return alert('Preencha nome, WhatsApp, bairro, rua e número.');
+        return alert("Preencha nome, WhatsApp, bairro, rua e número.");
       }
 
       const chaveCod = normalizarChaveCodigo(codigoAssemco);
-      const assocObj = codigoAssemco ? associadosMap[chaveCod] : null;
-      const ehConvenio = normalizarTexto(pagamento).includes('convenio');
+      const assocObj = codigoAssemco ? associadosCache[chaveCod] : null;
+      const ehConvenio = normalizarTexto(pagamento).includes("convenio");
 
       if (ehConvenio && (!assocObj || assocObj.ativo === false)) {
-        return alert('Código de associado ASSEMCO inválido ou inativo.');
+        return alert("Código de associado ASSEMCO inválido ou inativo.");
       }
 
       const ehPedidoAssociado = Boolean(codigoAssemco && assocObj && assocObj.ativo !== false);
@@ -516,17 +550,17 @@
       const taxaPlataforma = Number((taxaAssociado + taxaLoja).toFixed(2));
       const total = Number((subtotal + taxaEntrega + taxaPlataforma).toFixed(2));
 
-      const resumoTexto = carrinho.map(i => `${i.qtd}x ${i.nome}${i.detalhes ? ` (${i.detalhes})` : ''}`).join(' | ');
+      const resumoTexto = carrinho.map(i => `${i.qtd}x ${i.nome}${i.detalhes ? ` (${i.detalhes})` : ""}`).join(" | ");
       const enderecoCompleto = `${rua}, ${numero} - Colombo/PR`;
       const agoraTs = Date.now();
       const dataISO = new Date(agoraTs).toISOString().slice(0, 10);
 
       const pedidoObj = {
         restauranteId: lojaAtualId,
-        lojaNome: l.nome,
+        lojaNome: dadosLojaAtual.nome,
         clienteNome: nome,
         clienteWhatsapp: whatsapp,
-        codigoAssemco: codigoAssemco || '',
+        codigoAssemco: codigoAssemco || "",
         bairro,
         rua,
         numero,
@@ -540,21 +574,21 @@
         taxaLoja,
         taxaPlataforma,
         total,
-        status: 'pendente',
+        status: "pendente",
         data: dataISO,
         criadoEm: agoraTs
       };
 
-      await db.ref(`pedidos_loja/${lojaAtualId}`).push(pedidoObj);
+      await firebase.database().ref(`pedidos_loja/${lojaAtualId}`).push(pedidoObj);
 
       const linhasItensWhats = carrinho.map(it =>
-        `• ${it.qtd}x ${it.nome} - ${formatBRL(it.preco * it.qtd)}${it.detalhes ? `\n  _${it.detalhes}_` : ''}`
-      ).join('\n');
+        `• ${it.qtd}x ${it.nome} - ${formatBRL(it.preco * it.qtd)}${it.detalhes ? `\n  _${it.detalhes}_` : ""}`
+      ).join("\n");
 
       const msgWhats = [
         `🆕 *NOVO PEDIDO - ASSEMCO DELIVERY*`,
-        `🏪 *Restaurante:* ${l.nome}`,
-        codigoAssemco ? `🪪 *Código Associado ASSEMCO:* ${codigoAssemco} (${ehPedidoAssociado ? 'VALIDADO' : 'INFORMADO'})` : '',
+        `🏪 *Restaurante:* ${dadosLojaAtual.nome}`,
+        codigoAssemco ? `🪪 *Código Associado ASSEMCO:* ${codigoAssemco} (${ehPedidoAssociado ? "VALIDADO" : "INFORMADO"})` : "",
         `----------------------------`,
         `👤 *Cliente:* ${nome}`,
         `📱 *WhatsApp:* ${whatsapp}`,
@@ -566,19 +600,19 @@
         `----------------------------`,
         `💵 *Subtotal:* ${formatBRL(subtotal)}`,
         `🛵 *Taxa de Entrega (${bairro.toUpperCase()}):* ${formatBRL(taxaEntrega)}`,
-        ehPedidoAssociado ? `🏷️ *Taxa Plataforma (R$ 0,05 assoc + R$ 0,05 loja):* ${formatBRL(taxaPlataforma)}` : '',
+        ehPedidoAssociado ? `🏷️ *Taxa Plataforma (R$ 0,05 assoc + R$ 0,05 loja):* ${formatBRL(taxaPlataforma)}` : "",
         `💰 *TOTAL:* *${formatBRL(total)}*`,
         `💳 *Pagamento:* ${pagamento}`
-      ].filter(Boolean).join('\n');
+      ].filter(Boolean).join("\n");
 
       carrinho = [];
       renderCarrinho();
-      alert('Pedido enviado com sucesso para o painel da loja!');
+      alert("Pedido enviado com sucesso para o painel da loja!");
 
-      const foneLoja = String(l.whatsapp || '').replace(/\D/g, '');
+      const foneLoja = String(dadosLojaAtual.whatsapp || "").replace(/\D/g, "");
       if (foneLoja) {
-        const foneFinal = foneLoja.startsWith('55') ? foneLoja : `55${foneLoja}`;
-        window.open(`https://api.whatsapp.com/send?phone=${foneFinal}&text=${encodeURIComponent(msgWhats)}`, '_blank');
+        const foneFinal = foneLoja.startsWith("55") ? foneLoja : `55${foneLoja}`;
+        window.open(`https://api.whatsapp.com/send?phone=${foneFinal}&text=${encodeURIComponent(msgWhats)}`, "_blank");
       }
     }
   </script>
