@@ -3,220 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Relatório de Vendas e % | ASSEMCO Delivery</title>
+  <title>Admin Relatório | Lucro da Plataforma (R$ 0,10/venda) e Vendas</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
     body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
   </style>
 </head>
 <body class="text-gray-800 pb-16">
 
-  <!-- TELA DE ACESSO -->
+  <!-- LOGIN -->
   <div id="relLoginBox" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white max-w-md w-full rounded-2xl p-6 sm:p-8 shadow-xl border border-gray-100">
-      <div class="w-12 h-12 rounded-xl bg-[#ea1d2c] text-white flex items-center justify-center text-xl mb-4">
-        <i class="fa-solid fa-chart-line"></i>
+      <div class="w-12 h-12 rounded-xl bg-emerald-700 text-white flex items-center justify-center text-xl mb-4">
+        <i class="fa-solid fa-coins"></i>
       </div>
-      <h1 class="text-2xl font-extrabold text-gray-900">Relatório de Vendas & %</h1>
-      <p class="text-sm text-gray-500 mt-1 mb-6">Acompanhe o faturamento detalhado de todos os restaurantes e sua comissão por venda.</p>
-
-      <input id="relPassInput" type="password" placeholder="Digite a Senha Master"
-        class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm mb-4 focus:outline-none focus:border-[#ea1d2c]" />
-      <button onclick="entrarRelatorio()" class="w-full py-3.5 rounded-xl bg-gray-900 hover:bg-black text-white font-extrabold text-sm transition">
-        Abrir Relatório Gerencial
+      <h1 class="text-2xl font-extrabold text-gray-900">Admin Relatório & Lucro</h1>
+      <p class="text-sm text-gray-500 mt-1 mb-6">Acompanhamento de lucro (R$ 0,05 associado + R$ 0,05 loja = R$ 0,10 por pedido aceito) e vendas.</p>
+      <input id="relPassInput" type="password" placeholder="Digite a senha de acesso"
+        class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm mb-4 focus:outline-none focus:border-emerald-700" />
+      <button onclick="entrarRelatorio()" class="w-full py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm transition">
+        Acessar Relatórios e Lucro
       </button>
     </div>
   </div>
 
-  <!-- PAINEL DE RELATÓRIOS -->
+  <!-- PAINEL -->
   <div id="relPainelBox" class="hidden max-w-6xl mx-auto px-4 pt-6 space-y-6">
-
-    <!-- CABEÇALHO -->
-    <div class="bg-gray-900 text-white rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="bg-gray-900 text-white rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <span class="text-xs uppercase tracking-wider text-red-400 font-bold">ASSEMCO Colombo • Gestão Financeira</span>
-        <h2 class="text-2xl font-extrabold mt-0.5">Relatório de Vendas por Restaurante e Comissão (%)</h2>
+        <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">Financeiro da Plataforma • R$ 0,10 por Pedido</span>
+        <h2 class="text-2xl font-extrabold">Painel de Lucro e Vendas</h2>
       </div>
-      <div class="flex items-center gap-2.5 flex-wrap">
-        <button onclick="exportarCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5">
-          <i class="fa-solid fa-file-csv text-sm"></i> Exportar CSV
-        </button>
-        <button onclick="sairRelatorio()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">
-          Sair
-        </button>
-      </div>
+      <button onclick="sairRelatorio()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">
+        Sair
+      </button>
     </div>
 
-    <!-- CONFIGURAÇÃO DE % E FILTROS -->
-    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-      <div>
-        <label class="block text-xs font-extrabold uppercase text-gray-600 mb-1">Sua Comissão (%)</label>
-        <input id="cfgPercentual" type="number" step="0.1" min="0" value="10" oninput="recalcularTudo()"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-extrabold text-[#ea1d2c]" />
-      </div>
-
-      <div>
-        <label class="block text-xs font-extrabold uppercase text-gray-600 mb-1">Base do Cálculo</label>
-        <select id="cfgBaseComissao" onchange="recalcularTudo()"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold bg-white">
-          <option value="total">Sobre Total (Itens + Taxa)</option>
-          <option value="subtotal">Apenas sobre Itens (sem taxa)</option>
-        </select>
-      </div>
-
-      <div>
-        <label class="block text-xs font-extrabold uppercase text-gray-600 mb-1">Restaurante</label>
-        <select id="filtroRestaurante" onchange="recalcularTudo()"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold bg-white">
-          <option value="todos">Todos os restaurantes</option>
-        </select>
-      </div>
-
-      <div>
-        <label class="block text-xs font-extrabold uppercase text-gray-600 mb-1">Data Inicial</label>
-        <input id="filtroDataInicio" type="date" onchange="recalcularTudo()"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm bg-white" />
-      </div>
-
-      <div>
-        <label class="block text-xs font-extrabold uppercase text-gray-600 mb-1">Data Final</label>
-        <input id="filtroDataFim" type="date" onchange="recalcularTudo()"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm bg-white" />
-      </div>
-    </div>
-
-    <!-- CARDS DE TOTAIS GERAIS -->
+    <!-- CARDS DE LUCRO (R$ 0,05 ASSOCIADO + R$ 0,05 LOJA) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs">
-        <span class="text-xs font-bold text-gray-500 uppercase">Total Vendido (Geral)</span>
-        <p id="cardTotalGeral" class="text-2xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
-        <span id="cardQtdPedidos" class="text-xs text-gray-400 font-semibold">0 venda(s) no período</span>
+      <div class="bg-emerald-50 rounded-2xl p-5 border border-emerald-200">
+        <span class="text-xs font-extrabold uppercase text-emerald-800">Seu Lucro Total (R$ 0,10/ped)</span>
+        <p id="cardLucroTotal" class="text-2xl font-extrabold text-emerald-900 mt-1">R$ 0,00</p>
+        <p id="cardQtdPedidosLucro" class="text-xs text-emerald-700 mt-1">0 pedido(s) contabilizado(s)</p>
       </div>
 
       <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs">
-        <span class="text-xs font-bold text-gray-500 uppercase">Subtotal Itens / Taxas</span>
-        <p id="cardSubtotalGeral" class="text-xl font-extrabold text-gray-800 mt-1">R$ 0,00</p>
-        <span id="cardTaxasGeral" class="text-xs text-gray-500 font-semibold">Taxas: R$ 0,00</span>
+        <span class="text-xs font-bold uppercase text-gray-500">Parte Associados (R$ 0,05)</span>
+        <p id="cardParteAssociado" class="text-2xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
       </div>
 
-      <div class="bg-red-50/70 rounded-2xl p-5 border border-red-200 shadow-xs">
-        <span class="text-xs font-extrabold text-[#ea1d2c] uppercase">Sua Parte a Receber (%)</span>
-        <p id="cardComissaoTotal" class="text-2xl font-extrabold text-[#ea1d2c] mt-1">R$ 0,00</p>
-        <span id="cardPercLabel" class="text-xs text-red-700 font-bold">Comissão de 10%</span>
+      <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs">
+        <span class="text-xs font-bold uppercase text-gray-500">Parte Lojas (R$ 0,05)</span>
+        <p id="cardParteLoja" class="text-2xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
       </div>
 
-      <div class="bg-emerald-50/70 rounded-2xl p-5 border border-emerald-200 shadow-xs">
-        <span class="text-xs font-extrabold text-emerald-800 uppercase">Líquido dos Restaurantes</span>
-        <p id="cardLiquidoLojas" class="text-2xl font-extrabold text-emerald-800 mt-1">R$ 0,00</p>
-        <span class="text-xs text-emerald-700 font-semibold">Após desconto da sua %</span>
+      <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs">
+        <span class="text-xs font-bold uppercase text-gray-500">Volume Total Vendas</span>
+        <p id="cardVolumeVendas" class="text-2xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
       </div>
     </div>
 
-    <!-- LANÇAR VENDA / FECHAMENTO DO RESTAURANTE -->
-    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
-      <div class="flex items-center justify-between flex-wrap gap-2">
+    <!-- LANÇAMENTOS DE LUCRO POR PEDIDO -->
+    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
         <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
-          <i class="fa-solid fa-plus-circle text-[#ea1d2c]"></i> Registrar Venda / Fechamento de Restaurante
+          <i class="fa-solid fa-sack-dollar text-emerald-700"></i> Lançamentos de Lucro por Pedido (R$ 0,10 cada)
         </h3>
-        <span class="text-xs text-gray-500">Salva direto no Firebase em <code class="bg-gray-100 px-1.5 py-0.5 rounded">vendas_assemco</code></span>
       </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-        <div class="lg:col-span-2">
-          <label class="block text-xs font-bold text-gray-700 mb-1">Restaurante *</label>
-          <select id="lancRestauranteId" class="w-full px-3 py-2.5 rounded-xl border text-sm bg-white"></select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1">Data *</label>
-          <input id="lancData" type="date" class="w-full px-3 py-2.5 rounded-xl border text-sm bg-white" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1">Cód. / Cliente</label>
-          <input id="lancCliente" type="text" placeholder="Ex: 1045 - João" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1">Valor Itens (R$) *</label>
-          <input id="lancSubtotal" type="number" step="0.01" placeholder="22.00" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1">Taxa Entrega (R$)</label>
-          <input id="lancTaxa" type="number" step="0.01" placeholder="0.00" value="0" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
-        </div>
-      </div>
-
-      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-        <input id="lancResumo" type="text" placeholder="Descrição / itens (Ex: 1x Marmitex Grande + Coca-Cola)"
-          class="flex-1 px-3.5 py-2.5 rounded-xl border text-sm" />
-        <select id="lancPagamento" class="px-3.5 py-2.5 rounded-xl border text-sm bg-white font-semibold">
-          <option value="Convênio ASSEMCO">Convênio ASSEMCO</option>
-          <option value="PIX">PIX</option>
-          <option value="Cartão">Cartão</option>
-          <option value="Dinheiro">Dinheiro</option>
-        </select>
-        <button onclick="registrarVenda()" class="px-5 py-2.5 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm shrink-0">
-          + Salvar Venda
-        </button>
+      <div id="listaLancamentosLucro" class="space-y-2 max-h-96 overflow-y-auto pr-1">
+        <p class="text-xs text-gray-400 py-4 text-center">Carregando lançamentos...</p>
       </div>
     </div>
-
-    <!-- RESUMO CONSOLIDADO POR RESTAURANTE -->
-    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
-      <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
-        <i class="fa-solid fa-store text-[#ea1d2c]"></i> Resumo Detalhado por Restaurante
-      </h3>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead>
-            <tr class="border-b border-gray-200 text-gray-500 uppercase text-[11px]">
-              <th class="py-3 px-3">Restaurante</th>
-              <th class="py-3 px-3 text-center">Qtd. Vendas</th>
-              <th class="py-3 px-3 text-right">Itens</th>
-              <th class="py-3 px-3 text-right">Taxas</th>
-              <th class="py-3 px-3 text-right">Total Vendido</th>
-              <th class="py-3 px-3 text-right text-[#ea1d2c]">Sua %</th>
-              <th class="py-3 px-3 text-right text-emerald-700">Líquido Loja</th>
-            </tr>
-          </thead>
-          <tbody id="tabelaResumoLojas" class="divide-y divide-gray-100"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- EXTRATO ANALÍTICO DE TODAS AS VENDAS -->
-    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
-      <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
-        <i class="fa-solid fa-list-ul text-[#ea1d2c]"></i> Extrato Detalhado das Vendas
-      </h3>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead>
-            <tr class="border-b border-gray-200 text-gray-500 uppercase text-[11px]">
-              <th class="py-3 px-3">Data</th>
-              <th class="py-3 px-3">Restaurante</th>
-              <th class="py-3 px-3">Cliente / Detalhes</th>
-              <th class="py-3 px-3">Pagamento</th>
-              <th class="py-3 px-3 text-right">Total</th>
-              <th class="py-3 px-3 text-right text-[#ea1d2c]">Sua %</th>
-              <th class="py-3 px-3 text-center">Ação</th>
-            </tr>
-          </thead>
-          <tbody id="tabelaExtratoVendas" class="divide-y divide-gray-100"></tbody>
-        </table>
-      </div>
-    </div>
-
   </div>
 
   <script>
-    const SENHA_MASTER = "Sa200783";
+    const SENHA_RELATORIO = "Sa200783";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBAdf7aL98bRAwFx6WeztHv2SQPQTUi7Ac",
@@ -230,19 +95,27 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    let lojasMap = {};
+    let lucroMap = {};
     let vendasMap = {};
-    let linhasExportacao = [];
-
-    document.getElementById('lancData').value = new Date().toISOString().slice(0, 10);
 
     if (sessionStorage.getItem('assemco_rel_ok') === '1') {
       iniciarRelatorio();
     }
 
+    function formatBRL(v) {
+      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatDataHora(ts) {
+      if (!ts) return '-';
+      const d = new Date(Number(ts));
+      if (isNaN(d.getTime())) return '-';
+      return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
     function entrarRelatorio() {
-      const senha = document.getElementById('relPassInput').value;
-      if (senha !== SENHA_MASTER) return alert('Senha master incorreta.');
+      const pass = document.getElementById('relPassInput').value;
+      if (pass !== SENHA_RELATORIO) return alert('Senha incorreta.');
       sessionStorage.setItem('assemco_rel_ok', '1');
       iniciarRelatorio();
     }
@@ -252,272 +125,71 @@
       location.reload();
     }
 
-    function formatBRL(val) {
-      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    }
-
-    function formatDataBR(iso) {
-      if (!iso) return '-';
-      const partes = String(iso).split('-');
-      if (partes.length !== 3) return iso;
-      return `${partes[2]}/${partes[1]}/${partes[0]}`;
-    }
-
     function iniciarRelatorio() {
       document.getElementById('relLoginBox').classList.add('hidden');
       document.getElementById('relPainelBox').classList.remove('hidden');
 
-      db.ref('restaurantes').on('value', (snap) => {
-        lojasMap = snap.val() || {};
-        preencherSelectsRestaurantes();
-        recalcularTudo();
+      db.ref('lucro_plataforma').on('value', (snap) => {
+        lucroMap = snap.val() || {};
+        renderPainelRelatorio();
       });
 
       db.ref('vendas_assemco').on('value', (snap) => {
         vendasMap = snap.val() || {};
-        recalcularTudo();
+        renderPainelRelatorio();
       });
     }
 
-    function preencherSelectsRestaurantes() {
-      const filtroSel = document.getElementById('filtroRestaurante');
-      const lancSel = document.getElementById('lancRestauranteId');
-      const valorFiltroAtual = filtroSel.value;
-      const valorLancAtual = lancSel.value;
+    function renderPainelRelatorio() {
+      const lancamentos = Object.entries(lucroMap)
+        .map(([id, item]) => ({ id, ...item }))
+        .sort((a, b) => Number(b.criadoEm || 0) - Number(a.criadoEm || 0));
 
-      const entries = Object.entries(lojasMap).sort((a, b) =>
-        String(a[1].nome || '').localeCompare(String(b[1].nome || ''), 'pt-BR')
-      );
+      let lucroTotal = 0;
+      let parteAssoc = 0;
+      let parteLoja = 0;
 
-      filtroSel.innerHTML = `<option value="todos">Todos os restaurantes</option>` +
-        entries.map(([id, l]) => `<option value="${id}">${l.nome || id}</option>`).join('');
-
-      lancSel.innerHTML = entries.length
-        ? entries.map(([id, l]) => `<option value="${id}">${l.nome || id}</option>`).join('')
-        : `<option value="">Nenhum restaurante cadastrado</option>`;
-
-      if (valorFiltroAtual) filtroSel.value = valorFiltroAtual;
-      if (valorLancAtual && lojasMap[valorLancAtual]) lancSel.value = valorLancAtual;
-    }
-
-    async function registrarVenda() {
-      const restauranteId = document.getElementById('lancRestauranteId').value;
-      const data = document.getElementById('lancData').value;
-      const cliente = document.getElementById('lancCliente').value.trim();
-      const subtotal = parseFloat(document.getElementById('lancSubtotal').value);
-      const taxa = parseFloat(document.getElementById('lancTaxa').value) || 0;
-      const resumo = document.getElementById('lancResumo').value.trim();
-      const pagamento = document.getElementById('lancPagamento').value;
-
-      if (!restauranteId) return alert('Selecione um restaurante.');
-      if (!data) return alert('Informe a data da venda.');
-      if (isNaN(subtotal) || subtotal <= 0) return alert('Informe o valor dos itens da venda.');
-
-      const total = subtotal + taxa;
-      const nomeRestaurante = (lojasMap[restauranteId] && lojasMap[restauranteId].nome) || 'Restaurante';
-
-      await db.ref('vendas_assemco').push({
-        restauranteId,
-        restauranteNome: nomeRestaurante,
-        data,
-        cliente,
-        subtotal,
-        taxa,
-        total,
-        resumo,
-        pagamento,
-        criadoEm: Date.now()
+      lancamentos.forEach(l => {
+        const vAssoc = Number(l.valorAssociado !== undefined ? l.valorAssociado : 0.05);
+        const vLoja = Number(l.valorLoja !== undefined ? l.valorLoja : 0.05);
+        const vLucro = Number(l.lucro !== undefined ? l.lucro : (vAssoc + vLoja));
+        parteAssoc += vAssoc;
+        parteLoja += vLoja;
+        lucroTotal += vLucro;
       });
 
-      document.getElementById('lancCliente').value = '';
-      document.getElementById('lancSubtotal').value = '';
-      document.getElementById('lancTaxa').value = '0';
-      document.getElementById('lancResumo').value = '';
-    }
+      let volumeVendas = 0;
+      Object.values(vendasMap).forEach(v => {
+        volumeVendas += Number(v.total || 0);
+      });
 
-    function excluirVenda(vid) {
-      if (confirm('Deseja excluir este lançamento de venda?')) {
-        db.ref(`vendas_assemco/${vid}`).remove();
+      document.getElementById('cardLucroTotal').textContent = formatBRL(lucroTotal);
+      document.getElementById('cardQtdPedidosLucro').textContent = `${lancamentos.length} pedido(s) contabilizado(s)`;
+      document.getElementById('cardParteAssociado').textContent = formatBRL(parteAssoc);
+      document.getElementById('cardParteLoja').textContent = formatBRL(parteLoja);
+      document.getElementById('cardVolumeVendas').textContent = formatBRL(volumeVendas);
+
+      const container = document.getElementById('listaLancamentosLucro');
+      if (!lancamentos.length) {
+        container.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">Nenhum lançamento de lucro registrado ainda.</p>`;
+        return;
       }
-    }
 
-    function calcularComissaoItem(venda, perc, baseTipo) {
-      const base = baseTipo === 'subtotal'
-        ? Number(venda.subtotal || 0)
-        : Number(venda.total || (Number(venda.subtotal || 0) + Number(venda.taxa || 0)));
-      return base * (perc / 100);
-    }
-
-    function recalcularTudo() {
-      const perc = Math.max(0, parseFloat(document.getElementById('cfgPercentual').value) || 0);
-      const baseTipo = document.getElementById('cfgBaseComissao').value;
-      const restFiltro = document.getElementById('filtroRestaurante').value;
-      const dtIni = document.getElementById('filtroDataInicio').value;
-      const dtFim = document.getElementById('filtroDataFim').value;
-
-      const todasVendas = Object.entries(vendasMap).map(([id, v]) => ({ id, ...v }));
-
-      const filtradas = todasVendas.filter(v => {
-        if (restFiltro !== 'todos' && v.restauranteId !== restFiltro) return false;
-        if (dtIni && (!v.data || v.data < dtIni)) return false;
-        if (dtFim && (!v.data || v.data > dtFim)) return false;
-        return true;
-      });
-
-      filtradas.sort((a, b) => {
-        const cmpData = String(b.data || '').localeCompare(String(a.data || ''));
-        if (cmpData !== 0) return cmpData;
-        return Number(b.criadoEm || 0) - Number(a.criadoEm || 0);
-      });
-
-      let totalGeral = 0;
-      let subtotalGeral = 0;
-      let taxasGeral = 0;
-      let comissaoGeral = 0;
-
-      const resumoPorLoja = {};
-      Object.entries(lojasMap).forEach(([id, l]) => {
-        if (restFiltro !== 'todos' && id !== restFiltro) return;
-        resumoPorLoja[id] = {
-          nome: l.nome || id,
-          qtd: 0,
-          subtotal: 0,
-          taxa: 0,
-          total: 0,
-          comissao: 0
-        };
-      });
-
-      filtradas.forEach(v => {
-        const sub = Number(v.subtotal || 0);
-        const tx = Number(v.taxa || 0);
-        const tot = Number(v.total || (sub + tx));
-        const com = calcularComissaoItem(v, perc, baseTipo);
-
-        totalGeral += tot;
-        subtotalGeral += sub;
-        taxasGeral += tx;
-        comissaoGeral += com;
-
-        const rId = v.restauranteId || 'sem_id';
-        if (!resumoPorLoja[rId]) {
-          resumoPorLoja[rId] = {
-            nome: v.restauranteNome || rId,
-            qtd: 0,
-            subtotal: 0,
-            taxa: 0,
-            total: 0,
-            comissao: 0
-          };
-        }
-        resumoPorLoja[rId].qtd += 1;
-        resumoPorLoja[rId].subtotal += sub;
-        resumoPorLoja[rId].taxa += tx;
-        resumoPorLoja[rId].total += tot;
-        resumoPorLoja[rId].comissao += com;
-      });
-
-      const liquidoLojas = totalGeral - comissaoGeral;
-
-      document.getElementById('cardTotalGeral').textContent = formatBRL(totalGeral);
-      document.getElementById('cardQtdPedidos').textContent = `${filtradas.length} venda(s) no período`;
-      document.getElementById('cardSubtotalGeral').textContent = `Itens: ${formatBRL(subtotalGeral)}`;
-      document.getElementById('cardTaxasGeral').textContent = `Taxas: ${formatBRL(taxasGeral)}`;
-      document.getElementById('cardComissaoTotal').textContent = formatBRL(comissaoGeral);
-      document.getElementById('cardPercLabel').textContent = `Comissão de ${perc}% (${baseTipo === 'subtotal' ? 'sobre itens' : 'sobre total'})`;
-      document.getElementById('cardLiquidoLojas').textContent = formatBRL(liquidoLojas);
-
-      const linhasResumo = Object.values(resumoPorLoja).sort((a, b) => b.total - a.total);
-      document.getElementById('tabelaResumoLojas').innerHTML = linhasResumo.length
-        ? linhasResumo.map(r => {
-            const liq = r.total - r.comissao;
-            const nomeAtual = (lojasMap[Object.keys(lojasMap).find(k => lojasMap[k].nome === r.nome)] && r.nome) || r.nome;
-            return `
-              <tr class="hover:bg-gray-50">
-                <td class="py-3 px-3 font-extrabold text-gray-900">${nomeAtual}</td>
-                <td class="py-3 px-3 text-center font-bold">${r.qtd}</td>
-                <td class="py-3 px-3 text-right">${formatBRL(r.subtotal)}</td>
-                <td class="py-3 px-3 text-right">${formatBRL(r.taxa)}</td>
-                <td class="py-3 px-3 text-right font-extrabold text-gray-900">${formatBRL(r.total)}</td>
-                <td class="py-3 px-3 text-right font-extrabold text-[#ea1d2c]">${formatBRL(r.comissao)}</td>
-                <td class="py-3 px-3 text-right font-extrabold text-emerald-700">${formatBRL(liq)}</td>
-              </tr>`;
-          }).join('')
-        : `<tr><td colspan="7" class="py-6 text-center text-gray-400">Nenhum restaurante para exibir.</td></tr>`;
-
-      linhasExportacao = filtradas.map(v => {
-        const sub = Number(v.subtotal || 0);
-        const tx = Number(v.taxa || 0);
-        const tot = Number(v.total || (sub + tx));
-        const com = calcularComissaoItem(v, perc, baseTipo);
-        const nomeRest = (lojasMap[v.restauranteId] && lojasMap[v.restauranteId].nome) || v.restauranteNome || '-';
-        return {
-          data: formatDataBR(v.data),
-          restaurante: nomeRest,
-          cliente: v.cliente || '-',
-          resumo: v.resumo || '-',
-          pagamento: v.pagamento || '-',
-          subtotal: sub,
-          taxa: tx,
-          total: tot,
-          comissao: com,
-          liquido: tot - com
-        };
-      });
-
-      document.getElementById('tabelaExtratoVendas').innerHTML = filtradas.length
-        ? filtradas.map(v => {
-            const sub = Number(v.subtotal || 0);
-            const tx = Number(v.taxa || 0);
-            const tot = Number(v.total || (sub + tx));
-            const com = calcularComissaoItem(v, perc, baseTipo);
-            const nomeRest = (lojasMap[v.restauranteId] && lojasMap[v.restauranteId].nome) || v.restauranteNome || '-';
-
-            return `
-              <tr class="hover:bg-gray-50">
-                <td class="py-3 px-3 font-semibold whitespace-nowrap">${formatDataBR(v.data)}</td>
-                <td class="py-3 px-3 font-bold text-gray-900">${nomeRest}</td>
-                <td class="py-3 px-3">
-                  <div class="font-semibold text-gray-800">${v.cliente || 'Associado'}</div>
-                  ${v.resumo ? `<div class="text-xs text-gray-500">${v.resumo}</div>` : ''}
-                </td>
-                <td class="py-3 px-3 text-xs font-bold text-gray-600">${v.pagamento || '-'}</td>
-                <td class="py-3 px-3 text-right font-extrabold text-gray-900">${formatBRL(tot)}</td>
-                <td class="py-3 px-3 text-right font-extrabold text-[#ea1d2c]">${formatBRL(com)}</td>
-                <td class="py-3 px-3 text-center">
-                  <button onclick="excluirVenda('${v.id}')" class="text-red-500 hover:text-red-700 font-bold text-xs">
-                    Excluir
-                  </button>
-                </td>
-              </tr>`;
-          }).join('')
-        : `<tr><td colspan="7" class="py-8 text-center text-gray-400">Nenhuma venda registrada no período selecionado.</td></tr>`;
-    }
-
-    function exportarCSV() {
-      if (!linhasExportacao.length) return alert('Não há vendas no filtro atual para exportar.');
-      const cabecalho = ['Data', 'Restaurante', 'Cliente', 'Detalhes', 'Pagamento', 'Itens', 'Taxa', 'Total', 'Sua Comissao', 'Liquido Loja'];
-      const linhas = linhasExportacao.map(l => [
-        l.data,
-        l.restaurante,
-        l.cliente,
-        l.resumo,
-        l.pagamento,
-        l.subtotal.toFixed(2).replace('.', ','),
-        l.taxa.toFixed(2).replace('.', ','),
-        l.total.toFixed(2).replace('.', ','),
-        l.comissao.toFixed(2).replace('.', ','),
-        l.liquido.toFixed(2).replace('.', ',')
-      ].map(campo => `"${String(campo).replace(/"/g, '""')}"`).join(';'));
-
-      const csvContent = '\uFEFF' + [cabecalho.join(';'), ...linhas].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `relatorio-vendas-assemco-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      container.innerHTML = lancamentos.map(l => {
+        const vAssoc = Number(l.valorAssociado !== undefined ? l.valorAssociado : 0.05);
+        const vLoja = Number(l.valorLoja !== undefined ? l.valorLoja : 0.05);
+        const vLucro = Number(l.lucro !== undefined ? l.lucro : (vAssoc + vLoja));
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gray-50 px-4 py-3 rounded-xl border text-xs">
+            <div>
+              <span class="font-extrabold text-gray-900">${l.restauranteNome || 'Restaurante'}</span>
+              ${l.codigoAssemco ? `<span class="ml-2 px-2 py-0.5 rounded bg-gray-900 text-white font-bold text-[11px]">Cód: ${l.codigoAssemco}</span>` : ''}
+              <div class="text-gray-500 mt-0.5">Associado: ${formatBRL(vAssoc)} + Loja: ${formatBRL(vLoja)} • ${formatDataHora(l.criadoEm)}</div>
+            </div>
+            <div class="font-extrabold text-emerald-700 text-sm shrink-0">+ ${formatBRL(vLucro)}</div>
+          </div>
+        `;
+      }).join('');
     }
   </script>
 </body>
