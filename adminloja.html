@@ -271,8 +271,6 @@
   </div>
 
   <script>
-    const SENHA_MASTER = "Sa200783";
-
     const firebaseConfig = {
       apiKey: "AIzaSyBAdf7aL98bRAwFx6WeztHv2SQPQTUi7Ac",
       authDomain: "delivery-3d0b7.firebaseapp.com",
@@ -294,10 +292,11 @@
     document.getElementById('dataRelatorioDia').value = new Date().toISOString().slice(0, 10);
 
     function exigirSenhaAdmin(acaoTexto) {
-      const digitada = prompt(`Ação protegida (${acaoTexto}). Digite a senha do Admin:`);
+      const senhaLoja = String((lojaDados && lojaDados.senha) || '');
+      const digitada = prompt(`Ação protegida (${acaoTexto}). Digite a senha da loja:`);
       if (digitada === null) return false;
-      if (digitada !== SENHA_MASTER) {
-        alert('Senha do admin incorreta. Ação bloqueada.');
+      if (!senhaLoja || digitada !== senhaLoja) {
+        alert('Senha da loja incorreta. Ação bloqueada.');
         return false;
       }
       return true;
