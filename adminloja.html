@@ -12,7 +12,1342 @@
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
     body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f4f5f7; }
 
+    .scroll-pedidos::-webkit-scrollbar { width: 7px; height: 7px; }<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel do Restaurante | ASSEMCO Delivery</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f4f5f7; }
+
     .scroll-pedidos::-webkit-scrollbar { width: 7px; height: 7px; }
+    .scroll-pedidos::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    .scroll-pedidos::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .scroll-pedidos::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    @keyframes piscarAlerta25d {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(234, 29, 44, 0.75); }
+      50% { transform: scale(1.03); box-shadow: 0 0 0 10px rgba(234, 29, 44, 0); }
+    }
+    .btn-piscar-25d {
+      animation: piscarAlerta25d 1.1s infinite;
+      background-color: #ea1d2c !important;
+      color: #ffffff !important;
+    }
+
+    #areaComandaImpressao { display: none; }
+
+    @media print {
+      body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      #loginBox, #painelLoja, #modalPedidoEnviado { display: none !important; }
+      #areaComandaImpressao {
+        display: block !important;
+        width: 100%;
+        max-width: 80mm;
+        margin: 0 auto;
+        font-family: monospace, sans-serif;
+        color: #000;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+    }
+  </style>
+</head>
+<body class="text-gray-800 pb-16">
+
+  <!-- ÁREA EXCLUSIVA DE IMPRESSÃO DE COMANDA / RELATÓRIO -->
+  <div id="areaComandaImpressao"></div>
+
+  <!-- TELA DE LOGIN DO RESTAURANTE -->
+  <div id="loginBox" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-2xl p-6 sm:p-8 shadow-lg border border-gray-100">
+      <div class="w-12 h-12 rounded-xl bg-[#ea1d2c] text-white flex items-center justify-center text-xl font-bold mb-4">
+        <i class="fa-solid fa-store"></i>
+      </div>
+      <h1 class="text-2xl font-extrabold text-gray-900">Portal do Restaurante</h1>
+      <p class="text-sm text-gray-500 mt-1 mb-6">Acesse com o usuário e senha fornecidos pela ASSEMCO Colombo.</p>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Usuário / Login da Loja</label>
+          <input id="loginUser" type="text" placeholder="Ex: saborcolombo"
+            class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#ea1d2c]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Senha de Acesso</label>
+          <input id="loginPass" type="password" placeholder="••••••"
+            class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#ea1d2c]" />
+        </div>
+        <button onclick="fazerLoginLoja()" class="w-full py-3.5 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm transition">
+          Entrar no Painel da Loja
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAINEL OPERACIONAL DO RESTAURANTE -->
+  <div id="painelLoja" class="hidden max-w-7xl mx-auto px-4 pt-6 space-y-6">
+    <!-- Barra Superior -->
+    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <img id="lojaLogoPreview" src="" class="w-14 h-14 rounded-xl object-cover border" />
+        <div>
+          <span class="text-[11px] font-bold uppercase text-[#ea1d2c]">Gestão da Loja • ASSEMCO</span>
+          <h2 id="lojaTitulo" class="text-xl font-extrabold text-gray-900">Carregando...</h2>
+          <p id="infoCiclo25Dias" class="text-[11px] text-gray-500 mt-0.5"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <button id="btnRelatorioMensal25d" onclick="enviarRelatorioMensalAssociados()"
+          class="px-4 py-3 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-extrabold transition flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+          <i class="fa-solid fa-paper-plane"></i> <span id="txtBtnMensal25d">Relatório Mensal (25d)</span>
+        </button>
+        <button onclick="imprimirRelatorioMensalAssociados()"
+          class="px-4 py-3 rounded-xl bg-gray-800 hover:bg-black text-white text-xs font-extrabold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-print"></i> Imprimir Mensal
+        </button>
+        <button onclick="gerarRelatorioDia()"
+          class="px-4 py-3 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-extrabold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-file-invoice-dollar"></i> Relatório do Dia (Convênio)
+        </button>
+        <button id="btnToggleStatus" onclick="alternarStatusLoja()"
+          class="px-5 py-3 rounded-xl font-extrabold text-sm shadow-xs transition flex items-center gap-2">
+        </button>
+        <button onclick="sairLoja()" class="px-3.5 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">
+          Sair
+        </button>
+      </div>
+    </div>
+
+    <!-- BOX RELATÓRIO DE VENDAS DO DIA (APENAS CÓDIGO ASSEMCO CONVÊNIO) -->
+    <div id="boxRelatorioDia" class="hidden bg-white rounded-2xl p-5 shadow-xs border border-gray-200 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+        <div>
+          <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+            <i class="fa-solid fa-id-card text-[#ea1d2c]"></i> Relatório do Dia — Código ASSEMCO Convênio
+          </h3>
+          <p class="text-xs text-gray-500 mt-0.5">Inclui apenas vendas aceitas feitas via Convênio ASSEMCO com código de associado.</p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <input id="dataRelatorioDia" type="date" onchange="gerarRelatorioDia()"
+            class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold bg-gray-50" />
+          <button onclick="imprimirRelatorioDia()"
+            class="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-extrabold flex items-center gap-1.5">
+            <i class="fa-solid fa-print"></i> Imprimir
+          </button>
+          <button onclick="fecharRelatorioDia()"
+            class="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">
+            Fechar
+          </button>
+        </div>
+      </div>
+
+      <div id="conteudoRelatorioDia" class="space-y-3 text-xs sm:text-sm"></div>
+    </div>
+
+    <!-- GRADE PRINCIPAL: LADO ESQUERDO = PEDIDOS COM ROLAGEM | LADO DIREITO = GESTÃO DA LOJA -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- COLUNA ESQUERDA: FILA DE PEDIDOS EM TEMPO REAL COM BARRA DE ROLAGEM -->
+      <div class="lg:col-span-5 lg:sticky lg:top-4 bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+        <div class="flex items-start justify-between gap-2 border-b border-gray-100 pb-3">
+          <div>
+            <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2 flex-wrap">
+              <i class="fa-solid fa-bell-concierge text-[#ea1d2c]"></i> Pedidos Recebidos
+              <span id="badgePendentes" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0 pendente(s)</span>
+            </h3>
+            <p class="text-xs text-gray-500 mt-1">
+              Novos pedidos chegam aqui. Role a lista para ver todos.
+            </p>
+          </div>
+
+          <button onclick="limparPedidos24Horas()"
+            class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-[11px] font-extrabold transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-broom"></i> Limpar +24h
+          </button>
+        </div>
+
+        <div id="listaPedidosLoja" class="space-y-3 max-h-[72vh] overflow-y-auto pr-1.5 scroll-pedidos">
+          <p class="text-xs text-gray-400 py-6 text-center">Aguardando pedidos...</p>
+        </div>
+      </div>
+
+      <!-- COLUNA DIREITA: LINK DA LOJA, NOTA FISCAL PDF, CARDÁPIO, PRODUTOS E BAIRROS -->
+      <div class="lg:col-span-7 space-y-6">
+        <!-- LINK EXCLUSIVO DA LOJA -->
+        <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+            <div>
+              <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+                <i class="fa-solid fa-link text-[#ea1d2c]"></i> Link Direto e Exclusivo da Sua Loja
+              </h3>
+              <p class="text-xs text-gray-500 mt-0.5">
+                Envie este link para seus clientes. Ele abre <strong>somente a sua loja</strong>, sem exibir outras lojas da multiplataforma.
+              </p>
+            </div>
+            <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-red-50 text-[#ea1d2c] w-fit">
+              Link da Loja
+            </span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="linkExclusivoLojaInput" type="text" readonly
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-xs sm:text-sm font-semibold text-gray-800" />
+            <button onclick="copiarLinkExclusivoLoja()"
+              class="px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-copy"></i> Copiar Link
+            </button>
+            <button onclick="enviarLinkLojaWhatsApp()"
+              class="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shrink-0">
+              <i class="fa-brands fa-whatsapp text-base"></i> Enviar no WhatsApp
+            </button>
+          </div>
+          <p id="msgLinkCopiado" class="hidden text-xs font-bold text-emerald-700 mt-2">
+            ✔ Link exclusivo da loja copiado!
+          </p>
+        </div>
+
+        <!-- ENVIO DE NOTA FISCAL EM PDF PARA A ASSEMCO (1X A CADA 25 DIAS) -->
+        <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-3">
+          <div>
+            <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+              <i class="fa-solid fa-file-pdf text-[#ea1d2c]"></i> Enviar Nota Fiscal (PDF) para a ASSEMCO
+            </h3>
+            <p class="text-xs text-gray-500 mt-0.5">
+              Liberado <strong>1 vez a cada 25 dias</strong> a partir do cadastro (e após cada envio).
+            </p>
+            <p id="statusTravaPdf25d" class="text-[11px] font-bold text-gray-600 mt-1"></p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="nfNumeroReferencia" type="text" placeholder="Número / Referência da NF (opcional)"
+              class="px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm" />
+            <input id="nfPdfFile" type="file" accept="application/pdf,.pdf"
+              class="text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-red-50 file:text-[#ea1d2c] file:font-bold" />
+          </div>
+
+          <button id="btnEnviarNfPdf25d" onclick="enviarNotaFiscalPdfAssemco()"
+            class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+            <i class="fa-solid fa-upload"></i> <span id="txtBtnNfPdf25d">Enviar Nota Fiscal em PDF para ASSEMCO</span>
+          </button>
+
+          <div id="listaNotasEnviadasLoja" class="space-y-1.5 pt-2 border-t text-xs"></div>
+        </div>
+
+        <!-- 1. CARDÁPIO DIÁRIO DA MARMITEX -->
+        <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+          <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+            <i class="fa-solid fa-utensils text-[#ea1d2c]"></i> Cardápio Diário da Marmitex
+          </h3>
+
+          <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
+            <label class="block text-xs font-extrabold uppercase text-gray-600">Tamanhos e Valores da Marmita</label>
+            <div id="listaTamanhosAdmin" class="space-y-2"></div>
+            <div class="flex gap-2 pt-1">
+              <input id="novoTamNome" type="text" placeholder="Ex: Marmita Média" class="flex-1 px-3 py-2 rounded-lg border text-xs bg-white" />
+              <input id="novoTamPreco" type="number" step="0.01" placeholder="Preço (R$)" class="w-28 px-3 py-2 rounded-lg border text-xs bg-white" />
+              <button onclick="adicionarTamanho()" class="px-3 py-2 rounded-lg bg-gray-900 text-white text-xs font-bold">+ Add</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Carnes / Misturas de Hoje (uma por linha)</label>
+            <textarea id="editCarnes" rows="3" placeholder="Bife Acebolado&#10;Frango Grelhado&#10;Bisteca Suína"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Acompanhamentos / Guarnições (um por linha)</label>
+            <textarea id="editAcomp" rows="3" placeholder="Arroz Branco&#10;Feijão Carioca&#10;Macarrão ao Alho e Óleo&#10;Farofa"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Saladas de Hoje (uma por linha)</label>
+            <textarea id="editSaladas" rows="2" placeholder="Alface e Tomate&#10;Maionese&#10;Beterraba"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
+          </div>
+
+          <button onclick="salvarCardapioDiario()" class="w-full py-3 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm transition">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Atualizar Cardápio no App Agora
+          </button>
+        </div>
+
+        <!-- 2. PRODUTOS / BEBIDAS -->
+        <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+          <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+            <i class="fa-solid fa-bottle-water text-[#ea1d2c]"></i> Bebidas, Sobremesas e Produtos Extras
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="prodNome" type="text" placeholder="Nome (Ex: Coca-Cola 2L)" class="px-3 py-2.5 rounded-xl border text-sm" />
+            <input id="prodPreco" type="number" step="0.01" placeholder="Preço (Ex: 12.00)" class="px-3 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <input id="prodDesc" type="text" placeholder="Descrição curta (opcional)" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
+
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Foto do Produto (Opcional - Carrega direto)</label>
+            <input id="prodFotoFile" type="file" accept="image/*" class="text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-red-50 file:text-[#ea1d2c] file:font-bold" />
+          </div>
+
+          <button onclick="adicionarProduto()" class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-sm">
+            + Cadastrar Produto na Loja
+          </button>
+
+          <div id="listaProdutosAdmin" class="space-y-2 max-h-60 overflow-y-auto pt-2 border-t scroll-pedidos"></div>
+        </div>
+
+        <!-- 3. BAIRROS, TAXAS E RUAS OFICIAIS DE COLOMBO -->
+        <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+          <div>
+            <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+              <i class="fa-solid fa-motorcycle text-[#ea1d2c]"></i> Bairros, Taxas e Ruas Cobertas (Base ASSEMCO)
+            </h3>
+            <p class="text-xs text-gray-500 mt-0.5">As ruas vêm direto do banco oficial de Colombo cadastrado no Admin ASSEMCO.</p>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="bairroNome" list="listaBairrosBaseColombo" type="text" placeholder="Bairro em Colombo (Ex: Maracanã)" class="flex-1 px-3 py-2.5 rounded-xl border text-sm" />
+            <datalist id="listaBairrosBaseColombo"></datalist>
+            <input id="bairroTaxa" type="number" step="0.01" placeholder="Taxa R$" class="w-28 px-3 py-2.5 rounded-xl border text-sm" />
+            <button onclick="adicionarBairro()" class="px-4 py-2.5 rounded-xl bg-[#ea1d2c] text-white font-bold text-sm">+ Add</button>
+          </div>
+
+          <div id="listaBairrosAdmin" class="space-y-3 max-h-[28rem] overflow-y-auto pr-1 scroll-pedidos"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const TAXA_ASSOCIADO = 0.05; // R$ 0,05 cobrado do associado por pedido
+    const TAXA_LOJA = 0.05;      // R$ 0,05 cobrado da loja conveniada por pedido
+    const DIAS_INTERVALO_ENVIO = 25;
+    const MS_INTERVALO_25_DIAS = DIAS_INTERVALO_ENVIO * 24 * 60 * 60 * 1000;
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBAdf7aL98bRAwFx6WeztHv2SQPQTUi7Ac",
+      authDomain: "delivery-3d0b7.firebaseapp.com",
+      databaseURL: "https://delivery-3d0b7-default-rtdb.firebaseio.com",
+      projectId: "delivery-3d0b7",
+      storageBucket: "delivery-3d0b7.firebasestorage.app",
+      messagingSenderId: "827655567128",
+      appId: "1:827655567128:web:919b419a9a243891d6506d"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let lojaId = localStorage.getItem('assemco_loja_id') || null;
+    let lojaDados = null;
+    let ruasBaseColombo = {};
+    let pedidosLojaMap = {};
+    let ultimoHtmlRelatorioDia = '';
+    let ultimoEnvioRelatorioTs = 0;
+    let ultimoEnvioPdfTs = 0;
+
+    document.getElementById('dataRelatorioDia').value = new Date().toISOString().slice(0, 10);
+
+    function exigirSenhaAdmin(acaoTexto) {
+      const senhaLoja = String((lojaDados && lojaDados.senha) || '');
+      const digitada = prompt(`Ação protegida (${acaoTexto}). Digite a senha da loja:`);
+      if (digitada === null) return false;
+      if (!senhaLoja || digitada !== senhaLoja) {
+        alert('Senha da loja incorreta. Ação bloqueada.');
+        return false;
+      }
+      return true;
+    }
+
+    db.ref('ruas_colombo').on('value', (snap) => {
+      ruasBaseColombo = snap.val() || {};
+      atualizarDatalistBairros();
+      if (lojaDados) renderPainel();
+    });
+
+    if (lojaId) conectarLoja(lojaId);
+
+    function gerarLinkExclusivoLoja(idLoja) {
+      const idLimpo = String(idLoja || '').trim();
+      return `https://kallebcalixto.github.io/deliveryassemco/index.html?loja=${encodeURIComponent(idLimpo)}`;
+    }
+
+    function atualizarBoxLinkExclusivo() {
+      const input = document.getElementById('linkExclusivoLojaInput');
+      if (!input || !lojaId) return;
+      input.value = gerarLinkExclusivoLoja(lojaId);
+    }
+
+    function copiarLinkExclusivoLoja() {
+      const input = document.getElementById('linkExclusivoLojaInput');
+      if (!input || !input.value) return;
+      input.select();
+      input.setSelectionRange(0, 99999);
+      navigator.clipboard.writeText(input.value).then(() => {
+        const msg = document.getElementById('msgLinkCopiado');
+        msg.classList.remove('hidden');
+        setTimeout(() => msg.classList.add('hidden'), 3000);
+      });
+    }
+
+    function enviarLinkLojaWhatsApp() {
+      const input = document.getElementById('linkExclusivoLojaInput');
+      if (!input || !input.value) return;
+      const nomeLoja = (lojaDados && lojaDados.nome) ? lojaDados.nome : 'nossa loja';
+      const texto = `Olá! Faça seu pedido direto pelo link exclusivo da *${nomeLoja}*: ${input.value}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+    }
+
+    function normalizarTexto(txt) {
+      return String(txt || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function atualizarDatalistBairros() {
+      const dl = document.getElementById('listaBairrosBaseColombo');
+      if (!dl) return;
+      const bairrosUnicos = [...new Set(Object.values(ruasBaseColombo).map(i => (i.bairro || '').trim()).filter(Boolean))];
+      bairrosUnicos.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      dl.innerHTML = bairrosUnicos.map(b => `<option value="${b}"></option>`).join('');
+    }
+
+    function ruasOficiaisDoBairro(nomeBairro) {
+      const alvo = normalizarTexto(nomeBairro);
+      if (!alvo) return [];
+      const lista = Object.values(ruasBaseColombo)
+        .filter(item => normalizarTexto(item.bairro) === alvo)
+        .map(item => String(item.rua || '').trim())
+        .filter(Boolean);
+      return [...new Set(lista)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    }
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatHoraData(ts) {
+      if (!ts) return '-';
+      const d = new Date(Number(ts));
+      if (isNaN(d.getTime())) return '-';
+      return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatDataBR(ts) {
+      const d = new Date(Number(ts));
+      if (isNaN(d.getTime())) return '-';
+      return d.toLocaleDateString('pt-BR');
+    }
+
+    function dataISOdeTimestamp(ts) {
+      if (!ts) return '';
+      const d = new Date(Number(ts));
+      if (isNaN(d.getTime())) return '';
+      const ano = d.getFullYear();
+      const mes = String(d.getMonth() + 1).padStart(2, '0');
+      const dia = String(d.getDate()).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    function ehVendaConvenioAssemco(pedido) {
+      const cod = String(pedido.codigoAssemco || '').trim();
+      const pag = normalizarTexto(pedido.pagamento || '');
+      return Boolean(cod) && pag.includes('convenio');
+    }
+
+    // Regra de 25 dias: libera apenas apos 25 dias do cadastro e, apos enviar, bloqueia por mais 25 dias
+    function avaliarLiberacao25Dias(ultimoEnvioTs) {
+      const agora = Date.now();
+      const cadastroTs = Number((lojaDados && (lojaDados.criadoEm || lojaDados.dataCadastro)) || agora);
+      const ultimoTs = Number(ultimoEnvioTs || 0);
+      const baseTs = ultimoTs > 0 ? ultimoTs : cadastroTs;
+      const liberadoEmTs = baseTs + MS_INTERVALO_25_DIAS;
+      const restanteMs = liberadoEmTs - agora;
+
+      if (restanteMs > 0) {
+        const diasRestantes = Math.max(1, Math.ceil(restanteMs / (24 * 60 * 60 * 1000)));
+        return {
+          liberado: false,
+          diasRestantes,
+          dataLiberacao: formatDataBR(liberadoEmTs),
+          motivo: ultimoTs > 0
+            ? `Envio já realizado neste ciclo. Próximo envio liberado em ${diasRestantes} dia(s) (${formatDataBR(liberadoEmTs)}).`
+            : `Loja com menos de 25 dias de cadastro. Primeiro envio liberado em ${diasRestantes} dia(s) (${formatDataBR(liberadoEmTs)}).`
+        };
+      }
+
+      return {
+        liberado: true,
+        diasRestantes: 0,
+        dataLiberacao: formatDataBR(agora),
+        motivo: 'Liberado (1 envio a cada 25 dias).'
+      };
+    }
+
+    async function sincronizarUltimosEnvios25Dias() {
+      if (!lojaId) return;
+
+      const snapRel = await db.ref(`relatorios_mensais_assemco/${lojaId}`).once('value');
+      const relObj = snapRel.val() || {};
+      let maxRelTs = Number((lojaDados && lojaDados.ultimoEnvioRelatorioEm) || 0);
+      Object.values(relObj).forEach((item) => {
+        if (item && typeof item === 'object') {
+          const ts = Number(item.enviadoEm || item.criadoEm || 0);
+          if (ts > maxRelTs) maxRelTs = ts;
+        }
+      });
+      ultimoEnvioRelatorioTs = maxRelTs;
+
+      const snapNf = await db.ref(`notas_fiscais_assemco/${lojaId}`).once('value');
+      const nfObj = snapNf.val() || {};
+      let maxNfTs = Number((lojaDados && lojaDados.ultimoEnvioPdfEm) || 0);
+      Object.values(nfObj).forEach((item) => {
+        if (item && typeof item === 'object') {
+          const ts = Number(item.enviadoEm || item.criadoEm || 0);
+          if (ts > maxNfTs) maxNfTs = ts;
+        }
+      });
+      ultimoEnvioPdfTs = maxNfTs;
+
+      atualizarEstadoBotoes25Dias();
+    }
+
+    function atualizarEstadoBotoes25Dias() {
+      const btnRel = document.getElementById('btnRelatorioMensal25d');
+      const txtRel = document.getElementById('txtBtnMensal25d');
+      const infoEl = document.getElementById('infoCiclo25Dias');
+
+      const btnPdf = document.getElementById('btnEnviarNfPdf25d');
+      const txtPdf = document.getElementById('txtBtnNfPdf25d');
+      const statusPdf = document.getElementById('statusTravaPdf25d');
+
+      if (!lojaDados || !lojaId) return;
+
+      const inicioTs = Number((lojaDados.criadoEm || lojaDados.dataCadastro) || Date.now());
+      const diasCadastro = Math.max(0, Math.floor((Date.now() - inicioTs) / (24 * 60 * 60 * 1000)));
+      const relStatus = avaliarLiberacao25Dias(ultimoEnvioRelatorioTs);
+      const pdfStatus = avaliarLiberacao25Dias(ultimoEnvioPdfTs);
+
+      if (infoEl) {
+        infoEl.textContent = relStatus.liberado
+          ? `Cadastro há ${diasCadastro} dia(s) • Relatório 25d: LIBERADO`
+          : `Cadastro há ${diasCadastro} dia(s) • Relatório 25d: bloqueado (${relStatus.diasRestantes}d / ${relStatus.dataLiberacao})`;
+      }
+
+      if (btnRel && txtRel) {
+        if (relStatus.liberado) {
+          btnRel.disabled = false;
+          btnRel.classList.add('btn-piscar-25d');
+          txtRel.textContent = 'Enviar Relatório (25d)';
+        } else {
+          btnRel.disabled = true;
+          btnRel.classList.remove('btn-piscar-25d');
+          txtRel.textContent = `Relatório em ${relStatus.diasRestantes}d (${relStatus.dataLiberacao})`;
+        }
+      }
+
+      if (btnPdf && txtPdf && statusPdf) {
+        if (pdfStatus.liberado) {
+          btnPdf.disabled = false;
+          txtPdf.textContent = 'Enviar Nota Fiscal em PDF para ASSEMCO';
+          statusPdf.className = 'text-[11px] font-bold text-emerald-700 mt-1';
+          statusPdf.textContent = '✔ Envio de PDF liberado neste ciclo de 25 dias.';
+        } else {
+          btnPdf.disabled = true;
+          txtPdf.textContent = `PDF liberado em ${relStatus.diasRestantes ? pdfStatus.diasRestantes : pdfStatus.diasRestantes}d (${pdfStatus.dataLiberacao})`;
+          statusPdf.className = 'text-[11px] font-bold text-amber-800 mt-1';
+          statusPdf.textContent = `🔒 ${pdfStatus.motivo}`;
+        }
+      }
+    }
+
+    function montarDadosRelatorioMensalAssociados() {
+      const vendasAssoc = Object.entries(pedidosLojaMap)
+        .map(([id, p]) => ({ id, ...p }))
+        .filter(p => p.status === 'aceito' && ehVendaConvenioAssemco(p))
+        .sort((a, b) => Number(a.aceitoEm || a.criadoEm || 0) - Number(b.aceitoEm || b.criadoEm || 0));
+
+      let subtotalItens = 0;
+      let taxasEntrega = 0;
+      let totalBruto = 0;
+      let totalTaxaAssociado = 0;
+      let totalTaxaLoja = 0;
+      let totalLucroPlataforma = 0;
+
+      vendasAssoc.forEach(v => {
+        const sub = Number(v.subtotal || 0);
+        const txEntrega = Number(v.taxa || 0);
+        const txAssoc = Number(v.taxaAssociado !== undefined ? v.taxaAssociado : TAXA_ASSOCIADO);
+        const txLoja = Number(v.taxaLoja !== undefined ? v.taxaLoja : TAXA_LOJA);
+        const tot = Number(v.total || (sub + txEntrega + txAssoc));
+
+        subtotalItens += sub;
+        taxasEntrega += txEntrega;
+        totalBruto += tot;
+        totalTaxaAssociado += txAssoc;
+        totalTaxaLoja += txLoja;
+        totalLucroPlataforma += (txAssoc + txLoja);
+      });
+
+      return {
+        vendasAssoc,
+        qtdPedidos: vendasAssoc.length,
+        subtotalItens,
+        taxasEntrega,
+        totalBruto,
+        totalTaxaAssociado,
+        totalTaxaLoja,
+        totalLucroPlataforma
+      };
+    }
+
+    async function enviarRelatorioMensalAssociados() {
+      if (!lojaId || !lojaDados) return;
+      await sincronizarUltimosEnvios25Dias();
+      const status = avaliarLiberacao25Dias(ultimoEnvioRelatorioTs);
+      if (!status.liberado) {
+        return alert(status.motivo);
+      }
+
+      const agoraTs = Date.now();
+      const inicioTs = Number((lojaDados.criadoEm || lojaDados.dataCadastro) || agoraTs);
+      const diasCadastro = Math.max(0, Math.floor((agoraTs - inicioTs) / (24 * 60 * 60 * 1000)));
+      const cicloNumero = Math.max(1, Math.floor(diasCadastro / DIAS_INTERVALO_ENVIO) + 1);
+      const dados = montarDadosRelatorioMensalAssociados();
+      const nomeLoja = lojaDados.nome || 'Restaurante';
+      const mesRef = dataISOdeTimestamp(agoraTs).slice(0, 7);
+
+      const payload = {
+        restauranteId: lojaId,
+        restauranteNome: nomeLoja,
+        lojaNome: nomeLoja,
+        mesReferencia: mesRef,
+        ciclo25Dias: cicloNumero,
+        diasDesdeCadastro: diasCadastro,
+        qtdPedidosAssociados: dados.qtdPedidos,
+        subtotalItens: Number(dados.subtotalItens.toFixed(2)),
+        taxasEntrega: Number(dados.taxasEntrega.toFixed(2)),
+        totalBrutoPedidos: Number(dados.totalBruto.toFixed(2)),
+        taxaAssociadoTotal: Number(dados.totalTaxaAssociado.toFixed(2)),
+        taxaLojaCobrada: Number(dados.totalTaxaLoja.toFixed(2)),
+        lucroPlataformaTotal: Number(dados.totalLucroPlataforma.toFixed(2)),
+        pedidos: dados.vendasAssoc.map(p => ({
+          id: p.id,
+          codigoAssemco: p.codigoAssemco || '',
+          clienteNome: p.clienteNome || 'Associado',
+          data: p.data || dataISOdeTimestamp(p.aceitoEm || p.criadoEm),
+          total: Number(p.total || 0),
+          taxaAssociado: Number(p.taxaAssociado !== undefined ? p.taxaAssociado : TAXA_ASSOCIADO),
+          taxaLoja: Number(p.taxaLoja !== undefined ? p.taxaLoja : TAXA_LOJA)
+        })),
+        enviadoEm: agoraTs
+      };
+
+      await db.ref(`relatorios_mensais_assemco/${lojaId}`).push(payload);
+      await db.ref(`restaurantes/${lojaId}/ultimoEnvioRelatorioEm`).set(agoraTs);
+      ultimoEnvioRelatorioTs = agoraTs;
+      atualizarEstadoBotoes25Dias();
+      alert(`Relatório enviado para o Admin ASSEMCO! Próximo envio liberado em ${DIAS_INTERVALO_ENVIO} dias (${formatDataBR(agoraTs + MS_INTERVALO_25_DIAS)}).`);
+    }
+
+    function imprimirRelatorioMensalAssociados() {
+      const dados = montarDadosRelatorioMensalAssociados();
+      const nomeLoja = (lojaDados && lojaDados.nome) || 'ASSEMCO Delivery';
+
+      document.getElementById('areaComandaImpressao').innerHTML = `
+        <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:8px;margin-bottom:8px;">
+          <strong style="font-size:14px;">${nomeLoja}</strong><br/>
+          <strong>RELATÓRIO MENSAL ASSOCIADOS</strong><br/>
+          <span>Período de 25 dias</span>
+        </div>
+        <div style="margin-bottom:8px;">
+          <div>Qtd. Pedidos Associados: <strong>${dados.qtdPedidos}</strong></div>
+          <div>Subtotal Itens: ${formatBRL(dados.subtotalItens)}</div>
+          <div>Taxas Entrega: ${formatBRL(dados.taxasEntrega)}</div>
+          <div>Taxa Associado (R$ 0,05/ped): ${formatBRL(dados.totalTaxaAssociado)}</div>
+          <div>Taxa Loja (R$ 0,05/ped): <strong>${formatBRL(dados.totalTaxaLoja)}</strong></div>
+          <div style="font-size:14px;margin-top:4px;"><strong>TOTAL BRUTO: ${formatBRL(dados.totalBruto)}</strong></div>
+        </div>
+        <div style="border-top:1px dashed #000;padding-top:6px;">
+          ${dados.vendasAssoc.map(v => `
+            <div style="margin-bottom:4px;">
+              <div><strong>Cód: ${v.codigoAssemco}</strong> - ${v.clienteNome || 'Associado'}</div>
+              <div>Total: ${formatBRL(v.total)} | Loja: ${formatBRL(v.taxaLoja !== undefined ? v.taxaLoja : TAXA_LOJA)}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      window.print();
+    }
+
+    async function enviarNotaFiscalPdfAssemco() {
+      if (!lojaId || !lojaDados) return;
+      await sincronizarUltimosEnvios25Dias();
+      const status = avaliarLiberacao25Dias(ultimoEnvioPdfTs);
+      if (!status.liberado) {
+        return alert(status.motivo);
+      }
+
+      const inputFile = document.getElementById('nfPdfFile');
+      const refNum = document.getElementById('nfNumeroReferencia').value.trim();
+      const file = inputFile.files[0];
+
+      if (!file) return alert('Selecione um arquivo PDF da Nota Fiscal.');
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      if (!isPdf) return alert('Apenas arquivos em formato PDF são permitidos.');
+      if (file.size > 4 * 1024 * 1024) return alert('O PDF deve ter no máximo 4 MB.');
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const agoraTs = Date.now();
+        const base64Pdf = e.target.result;
+        const nomeLoja = lojaDados.nome || 'Restaurante';
+
+        await db.ref(`notas_fiscais_assemco/${lojaId}`).push({
+          restauranteId: lojaId,
+          restauranteNome: nomeLoja,
+          lojaNome: nomeLoja,
+          mesReferencia: dataISOdeTimestamp(agoraTs).slice(0, 7),
+          referencia: refNum || file.name,
+          nomeArquivo: file.name,
+          pdfBase64: base64Pdf,
+          enviadoEm: agoraTs
+        });
+
+        await db.ref(`restaurantes/${lojaId}/ultimoEnvioPdfEm`).set(agoraTs);
+        ultimoEnvioPdfTs = agoraTs;
+
+        inputFile.value = '';
+        document.getElementById('nfNumeroReferencia').value = '';
+        atualizarEstadoBotoes25Dias();
+        alert(`Nota Fiscal em PDF enviada para a ASSEMCO! Próximo envio liberado em ${DIAS_INTERVALO_ENVIO} dias (${formatDataBR(agoraTs + MS_INTERVALO_25_DIAS)}).`);
+        carregarNotasEnviadasLoja();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function carregarNotasEnviadasLoja() {
+      const container = document.getElementById('listaNotasEnviadasLoja');
+      if (!container || !lojaId) return;
+
+      db.ref(`notas_fiscais_assemco/${lojaId}`).limitToLast(5).once('value', (snap) => {
+        const dados = snap.val() || {};
+        const itens = Object.values(dados).sort((a, b) => Number(b.enviadoEm || 0) - Number(a.enviadoEm || 0));
+        if (!itens.length) {
+          container.innerHTML = `<p class="text-gray-400">Nenhuma Nota Fiscal enviada ainda.</p>`;
+          return;
+        }
+        container.innerHTML = itens.map(n => `
+          <div class="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg border">
+            <span class="font-bold text-gray-800 truncate"><i class="fa-solid fa-file-pdf text-red-600 mr-1"></i> ${n.referencia || n.nomeArquivo}</span>
+            <span class="text-[11px] text-gray-500 shrink-0 ml-2">${formatHoraData(n.enviadoEm)}</span>
+          </div>
+        `).join('');
+      });
+    }
+
+    function comprimirImagem(file, maxW = 400) {
+      return new Promise((resolve) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function fazerLoginLoja() {
+      const user = document.getElementById('loginUser').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value.trim();
+      if (!user || !pass) return alert('Preencha usuário e senha.');
+
+      const snap = await db.ref('restaurantes').once('value');
+      const todas = snap.val() || {};
+      const encontrada = Object.entries(todas).find(([id, l]) =>
+        (l.usuario || '').toLowerCase() === user && l.senha === pass
+      );
+
+      if (!encontrada) return alert('Usuário ou senha inválidos.');
+      if (encontrada[1].ativo === false) return alert('Este restaurante está bloqueado pela administração da ASSEMCO.');
+
+      lojaId = encontrada[0];
+      localStorage.setItem('assemco_loja_id', lojaId);
+      conectarLoja(lojaId);
+    }
+
+    function sairLoja() {
+      localStorage.removeItem('assemco_loja_id');
+      location.reload();
+    }
+
+    function conectarLoja(id) {
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('painelLoja').classList.remove('hidden');
+      atualizarBoxLinkExclusivo();
+      carregarNotasEnviadasLoja();
+
+      db.ref('restaurantes/' + id).on('value', async (snap) => {
+        lojaDados = snap.val();
+        if (!lojaDados) return sairLoja();
+        renderPainel();
+        await sincronizarUltimosEnvios25Dias();
+      });
+
+      db.ref('pedidos_loja/' + id).on('value', (snap) => {
+        pedidosLojaMap = snap.val() || {};
+        renderPedidosLoja();
+        atualizarEstadoBotoes25Dias();
+        if (!document.getElementById('boxRelatorioDia').classList.contains('hidden')) {
+          gerarRelatorioDia();
+        }
+      });
+    }
+
+    function gerarRelatorioDia() {
+      const box = document.getElementById('boxRelatorioDia');
+      const container = document.getElementById('conteudoRelatorioDia');
+      const dataInput = document.getElementById('dataRelatorioDia');
+      if (!dataInput.value) {
+        dataInput.value = new Date().toISOString().slice(0, 10);
+      }
+      const dataAlvo = dataInput.value;
+
+      const vendasConvenioDia = Object.entries(pedidosLojaMap)
+        .map(([id, p]) => ({ id, ...p }))
+        .filter(p => {
+          if (p.status !== 'aceito') return false;
+          if (!ehVendaConvenioAssemco(p)) return false;
+          const dataPedido = p.data || dataISOdeTimestamp(p.aceitoEm || p.criadoEm);
+          return dataPedido === dataAlvo;
+        })
+        .sort((a, b) => Number(a.aceitoEm || a.criadoEm || 0) - Number(b.aceitoEm || b.criadoEm || 0));
+
+      let subtotalDia = 0;
+      let taxasDia = 0;
+      let totalDia = 0;
+      let taxaLojaDia = 0;
+
+      vendasConvenioDia.forEach(v => {
+        const sub = Number(v.subtotal || 0);
+        const tx = Number(v.taxa || 0);
+        const txAssoc = Number(v.taxaAssociado !== undefined ? v.taxaAssociado : TAXA_ASSOCIADO);
+        const txLoja = Number(v.taxaLoja !== undefined ? v.taxaLoja : TAXA_LOJA);
+        const tot = Number(v.total || (sub + tx + txAssoc));
+        subtotalDia += sub;
+        taxasDia += tx;
+        totalDia += tot;
+        taxaLojaDia += txLoja;
+      });
+
+      const linhasHtml = vendasConvenioDia.length
+        ? vendasConvenioDia.map(v => {
+            const sub = Number(v.subtotal || 0);
+            const tx = Number(v.taxa || 0);
+            const txAssoc = Number(v.taxaAssociado !== undefined ? v.taxaAssociado : TAXA_ASSOCIADO);
+            const txLoja = Number(v.taxaLoja !== undefined ? v.taxaLoja : TAXA_LOJA);
+            const tot = Number(v.total || (sub + tx + txAssoc));
+            return `
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                <div>
+                  <span class="font-extrabold text-gray-900">Cód: ${v.codigoAssemco}</span>
+                  <span class="text-gray-700 font-semibold"> • ${v.clienteNome || 'Associado'}</span>
+                  ${v.resumo ? `<div class="text-xs text-gray-500 mt-0.5">${v.resumo}</div>` : ''}
+                </div>
+                <div class="text-left sm:text-right shrink-0">
+                  <div class="font-extrabold text-gray-900">${formatBRL(tot)}</div>
+                  <div class="text-[11px] text-gray-500">Itens: ${formatBRL(sub)} • Taxa: ${formatBRL(tx)} • Tarifa Loja: ${formatBRL(txLoja)}</div>
+                </div>
+              </div>`;
+          }).join('')
+        : `<p class="text-xs text-gray-400 py-3 text-center">Nenhuma venda aceita por Convênio ASSEMCO nesta data.</p>`;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+            <span class="text-[11px] font-bold uppercase text-gray-500">Vendas Convênio</span>
+            <p class="text-lg font-extrabold text-gray-900 mt-0.5">${vendasConvenioDia.length}</p>
+          </div>
+          <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+            <span class="text-[11px] font-bold uppercase text-gray-500">Subtotal Itens</span>
+            <p class="text-lg font-extrabold text-gray-900 mt-0.5">${formatBRL(subtotalDia)}</p>
+          </div>
+          <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+            <span class="text-[11px] font-bold uppercase text-gray-500">Tarifa Loja (R$0,05/ped)</span>
+            <p class="text-lg font-extrabold text-gray-900 mt-0.5">${formatBRL(taxaLojaDia)}</p>
+          </div>
+          <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+            <span class="text-[11px] font-extrabold uppercase text-emerald-800">Total Convênio</span>
+            <p class="text-lg font-extrabold text-emerald-800 mt-0.5">${formatBRL(totalDia)}</p>
+          </div>
+        </div>
+        <div class="space-y-2 pt-1 max-h-64 overflow-y-auto pr-1 scroll-pedidos">${linhasHtml}</div>
+      `;
+
+      const nomeLoja = (lojaDados && lojaDados.nome) || 'ASSEMCO Delivery';
+      const partesData = dataAlvo.split('-');
+      const dataBR = partesData.length === 3 ? `${partesData[2]}/${partesData[1]}/${partesData[0]}` : dataAlvo;
+
+      ultimoHtmlRelatorioDia = `
+        <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:8px;margin-bottom:8px;">
+          <strong style="font-size:14px;">${nomeLoja}</strong><br/>
+          <strong>RELATÓRIO CONVÊNIO ASSEMCO</strong><br/>
+          <span>Data: ${dataBR}</span>
+        </div>
+        ${vendasConvenioDia.map(v => {
+          const sub = Number(v.subtotal || 0);
+          const tx = Number(v.taxa || 0);
+          const txAssoc = Number(v.taxaAssociado !== undefined ? v.taxaAssociado : TAXA_ASSOCIADO);
+          const txLoja = Number(v.taxaLoja !== undefined ? v.taxaLoja : TAXA_LOJA);
+          const tot = Number(v.total || (sub + tx + txAssoc));
+          return `
+            <div style="border-bottom:1px dotted #000;padding:4px 0;margin-bottom:4px;">
+              <div><strong>Cód: ${v.codigoAssemco}</strong> - ${v.clienteNome || 'Associado'}</div>
+              <div>Total: <strong>${formatBRL(tot)}</strong> (Loja R$0,05: ${formatBRL(txLoja)})</div>
+            </div>`;
+        }).join('')}
+        <div style="margin-top:8px;">
+          <div>Qtd. Vendas Convênio: ${vendasConvenioDia.length}</div>
+          <div>Subtotal Itens: ${formatBRL(subtotalDia)}</div>
+          <div>Tarifa Loja (R$ 0,05/ped): ${formatBRL(taxaLojaDia)}</div>
+          <div style="font-size:14px;margin-top:4px;"><strong>TOTAL CONVÊNIO: ${formatBRL(totalDia)}</strong></div>
+        </div>
+      `;
+
+      box.classList.remove('hidden');
+    }
+
+    function fecharRelatorioDia() {
+      document.getElementById('boxRelatorioDia').classList.add('hidden');
+    }
+
+    function imprimirRelatorioDia() {
+      if (!ultimoHtmlRelatorioDia) gerarRelatorioDia();
+      document.getElementById('areaComandaImpressao').innerHTML = ultimoHtmlRelatorioDia;
+      window.print();
+    }
+
+    function renderPedidosLoja() {
+      const container = document.getElementById('listaPedidosLoja');
+      const badge = document.getElementById('badgePendentes');
+      if (!container || !badge) return;
+
+      const lista = Object.entries(pedidosLojaMap)
+        .map(([pid, p]) => ({ id: pid, ...p }))
+        .sort((a, b) => Number(b.criadoEm || 0) - Number(a.criadoEm || 0));
+
+      const pendentesQtd = lista.filter(p => p.status !== 'aceito').length;
+      badge.textContent = `${pendentesQtd} pendente(s)`;
+
+      if (!lista.length) {
+        container.innerHTML = `<p class="text-xs text-gray-400 py-6 text-center">Nenhum pedido na fila no momento.</p>`;
+        return;
+      }
+
+      container.innerHTML = lista.map(p => {
+        const aceito = p.status === 'aceito';
+        const ehAssoc = ehVendaConvenioAssemco(p);
+        const txAssoc = ehAssoc ? Number(p.taxaAssociado !== undefined ? p.taxaAssociado : TAXA_ASSOCIADO) : 0;
+        const txLoja = ehAssoc ? Number(p.taxaLoja !== undefined ? p.taxaLoja : TAXA_LOJA) : 0;
+
+        const itensHtml = Array.isArray(p.itens) && p.itens.length
+          ? p.itens.map(it => `
+              <div class="text-xs text-gray-800">
+                <span class="font-extrabold">${it.qtd}x ${it.nome}</span> — ${formatBRL(Number(it.preco || 0) * Number(it.qtd || 1))}
+                ${it.detalhes ? `<div class="text-[11px] text-gray-500 pl-3">${it.detalhes}</div>` : ''}
+              </div>`).join('')
+          : `<div class="text-xs text-gray-700">${p.resumo || 'Itens do pedido'}</div>`;
+
+        return `
+          <div class="rounded-xl border p-4 space-y-3 ${aceito ? 'bg-emerald-50/40 border-emerald-200' : 'bg-amber-50/40 border-amber-200'}">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-black/5 pb-2.5">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-extrabold text-sm text-gray-900">${p.clienteNome || 'Associado'}</span>
+                  <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-gray-900 text-white">Cód: ${p.codigoAssemco || '-'}</span>
+                  <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${aceito ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                    ${aceito ? '✔ Pedido Aceito' : '⏳ Pendente'}
+                  </span>
+                </div>
+                <p class="text-xs text-gray-600 mt-1">
+                  <i class="fa-regular fa-clock mr-1"></i> ${formatHoraData(p.criadoEm)} •
+                  <i class="fa-brands fa-whatsapp text-emerald-600 ml-1 mr-0.5"></i> ${p.clienteWhatsapp || '-'} •
+                  <span class="font-semibold">${p.pagamento || '-'}</span>
+                </p>
+                ${ehAssoc ? `
+                  <p class="text-[11px] text-gray-600 mt-0.5">
+                    Taxa Associado: <b>${formatBRL(txAssoc)}</b> • Tarifa Loja (mensal ASSEMCO): <b>${formatBRL(txLoja)}</b>
+                  </p>` : ''}
+              </div>
+              <div class="text-left sm:text-right shrink-0">
+                <span class="text-xs text-gray-500 block">Total do Pedido</span>
+                <span class="text-base font-extrabold text-gray-900">${formatBRL(p.total)}</span>
+              </div>
+            </div>
+
+            <div class="text-xs text-gray-700">
+              <span class="font-bold">Endereço:</span> ${p.enderecoCompleto || '-'} ${p.bairro ? `(${p.bairro})` : ''}
+            </div>
+
+            <div class="bg-white rounded-lg p-3 border border-gray-100 space-y-1.5">
+              ${itensHtml}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button onclick="imprimirComanda('${p.id}')"
+                class="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-extrabold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-print"></i> Imprimir
+              </button>
+
+              ${!aceito ? `
+                <button onclick="aceitarPedido('${p.id}')"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-check-circle"></i> Aceitar Pedido
+                </button>
+              ` : `
+                <button onclick="enviarMensagemClienteAceito('${p.id}')"
+                  class="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold transition flex items-center gap-1.5">
+                  <i class="fa-brands fa-whatsapp"></i> Avisar Cliente no WhatsApp
+                </button>
+              `}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function montarUrlWhatsAppClienteAceito(pedido) {
+      const foneLimpo = String(pedido.clienteWhatsapp || '').replace(/\D/g, '');
+      if (!foneLimpo) return null;
+      const foneFinal = foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`;
+      const nomeLoja = (lojaDados && lojaDados.nome) || pedido.lojaNome || 'Restaurante';
+      const texto = `Olá *${pedido.clienteNome || 'cliente'}*! Seu pedido na *${nomeLoja}* foi aceito e já está sendo preparado.`;
+      return `https://api.whatsapp.com/send?phone=${foneFinal}&text=${encodeURIComponent(texto)}`;
+    }
+
+    function enviarMensagemClienteAceito(pid) {
+      const pedido = pedidosLojaMap[pid];
+      if (!pedido) return;
+      const url = montarUrlWhatsAppClienteAceito(pedido);
+      if (!url) return alert('Telefone do cliente não informado neste pedido.');
+      const novaJanela = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!novaJanela || novaJanela.closed || typeof novaJanela.closed === 'undefined') {
+        window.location.href = url;
+      }
+    }
+
+    async function aceitarPedido(pid) {
+      const pedido = pedidosLojaMap[pid];
+      if (!pedido) return;
+
+      const pedidoRef = db.ref(`pedidos_loja/${lojaId}/${pid}`);
+      const snap = await pedidoRef.once('value');
+      const atual = snap.val();
+      if (!atual) return;
+
+      const ehAssoc = ehVendaConvenioAssemco(atual);
+      const subtotal = Number(atual.subtotal || 0);
+      const taxa = Number(atual.taxa || 0);
+      const txAssoc = ehAssoc ? Number(atual.taxaAssociado !== undefined ? atual.taxaAssociado : TAXA_ASSOCIADO) : 0;
+      const txLoja = ehAssoc ? Number(atual.taxaLoja !== undefined ? atual.taxaLoja : TAXA_LOJA) : 0;
+      const total = Number(atual.total || (subtotal + taxa + txAssoc));
+      const lucroPlataforma = Number((txAssoc + txLoja).toFixed(2));
+      const nomeLoja = (lojaDados && lojaDados.nome) || atual.lojaNome || 'Restaurante';
+      const dataVenda = atual.data || new Date().toISOString().slice(0, 10);
+
+      if (!atual.lancadoEmVendas) {
+        await db.ref('vendas_assemco').push({
+          pedidoId: pid,
+          restauranteId: lojaId,
+          restauranteNome: nomeLoja,
+          data: dataVenda,
+          cliente: `${atual.codigoAssemco ? atual.codigoAssemco + ' - ' : ''}${atual.clienteNome || 'Associado'}`,
+          subtotal,
+          taxa,
+          taxaAssociado: txAssoc,
+          taxaLoja: txLoja,
+          lucroPlataforma,
+          total,
+          resumo: atual.resumo || '',
+          pagamento: atual.pagamento || 'Convênio ASSEMCO',
+          criadoEm: Date.now()
+        });
+
+        if (lucroPlataforma > 0) {
+          await db.ref('lucro_plataforma').push({
+            pedidoId: pid,
+            restauranteId: lojaId,
+            restauranteNome: nomeLoja,
+            codigoAssemco: atual.codigoAssemco || '',
+            data: dataVenda,
+            valorAssociado: txAssoc,
+            valorLoja: txLoja,
+            lucro: lucroPlataforma,
+            criadoEm: Date.now()
+          });
+        }
+      }
+
+      await pedidoRef.update({
+        status: 'aceito',
+        aceitoEm: Date.now(),
+        taxaAssociado: txAssoc,
+        taxaLoja: txLoja,
+        lucroPlataforma,
+        lancadoEmVendas: true
+      });
+
+      const urlCliente = montarUrlWhatsAppClienteAceito(atual);
+      if (urlCliente) {
+        const novaJanela = window.open(urlCliente, '_blank', 'noopener,noreferrer');
+        if (!novaJanela || novaJanela.closed || typeof novaJanela.closed === 'undefined') {
+          window.location.href = urlCliente;
+        }
+      }
+    }
+
+    function imprimirComanda(pid) {
+      const p = pedidosLojaMap[pid];
+      if (!p) return;
+      const nomeLoja = (lojaDados && lojaDados.nome) || p.lojaNome || 'ASSEMCO Delivery';
+      const ehAssoc = ehVendaConvenioAssemco(p);
+      const txAssoc = ehAssoc ? Number(p.taxaAssociado !== undefined ? p.taxaAssociado : TAXA_ASSOCIADO) : 0;
+      const txLoja = ehAssoc ? Number(p.taxaLoja !== undefined ? p.taxaLoja : TAXA_LOJA) : 0;
+
+      const itensTexto = Array.isArray(p.itens) && p.itens.length
+        ? p.itens.map(it => `
+            <div style="margin-bottom:6px;">
+              <strong>${it.qtd}x ${it.nome}</strong> - ${formatBRL(Number(it.preco || 0) * Number(it.qtd || 1))}
+              ${it.detalhes ? `<div style="font-size:11px;">${it.detalhes}</div>` : ''}
+            </div>`).join('')
+        : `<div>${p.resumo || ''}</div>`;
+
+      document.getElementById('areaComandaImpressao').innerHTML = `
+        <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:8px;margin-bottom:8px;">
+          <strong style="font-size:14px;">${nomeLoja}</strong><br/>
+          <span>${formatHoraData(p.criadoEm)}</span>
+        </div>
+        <div style="margin-bottom:8px;">
+          <div><strong>Cliente:</strong> ${p.clienteNome || '-'}</div>
+          <div><strong>Cód. ASSEMCO:</strong> ${p.codigoAssemco || '-'}</div>
+          <div><strong>WhatsApp:</strong> ${p.clienteWhatsapp || '-'}</div>
+          <div><strong>Endereço:</strong> ${p.enderecoCompleto || '-'}</div>
+          <div><strong>Pagamento:</strong> ${p.pagamento || '-'}</div>
+        </div>
+        <div style="border-top:1px dashed #000;border-bottom:1px dashed #000;padding:8px 0;margin-bottom:8px;">
+          ${itensTexto}
+        </div>
+        <div>
+          <div>Subtotal: ${formatBRL(p.subtotal)}</div>
+          <div>Taxa Entrega: ${formatBRL(p.taxa)}</div>
+          ${ehAssoc ? `<div>Taxa Associado: ${formatBRL(txAssoc)}</div><div>Tarifa Loja (Mensal): ${formatBRL(txLoja)}</div>` : ''}
+          <div style="font-size:14px;margin-top:4px;"><strong>TOTAL: ${formatBRL(p.total)}</strong></div>
+        </div>
+      `;
+
+      window.print();
+    }
+
+    async function limparPedidos24Horas() {
+      const limite24h = Date.now() - (24 * 60 * 60 * 1000);
+      const antigos = Object.entries(pedidosLojaMap).filter(([, p]) =>
+        p.status === 'aceito' && Number(p.criadoEm || 0) <= limite24h
+      );
+
+      if (!antigos.length) {
+        return alert('Não há pedidos aceitos com mais de 24 horas para limpar.');
+      }
+
+      if (!confirm(`Remover ${antigos.length} pedido(s) aceito(s) há mais de 24 horas deste painel? (O relatório de vendas não é apagado.)`)) {
+        return;
+      }
+
+      const updates = {};
+      antigos.forEach(([pid]) => {
+        updates[pid] = null;
+      });
+      await db.ref(`pedidos_loja/${lojaId}`).update(updates);
+    }
+
+    function obterRuasAtivasBairro(bairroObj) {
+      if (!bairroObj) return [];
+      const oficiais = ruasOficiaisDoBairro(bairroObj.nome);
+      if (Array.isArray(bairroObj.ruas) && bairroObj.ruas.length > 0) {
+        return bairroObj.ruas.filter(r => oficiais.includes(r));
+      }
+      return oficiais;
+    }
+
+    function renderPainel() {
+      document.getElementById('lojaTitulo').textContent = lojaDados.nome;
+      document.getElementById('lojaLogoPreview').src = lojaDados.logo || 'https://placehold.co/100x100/ea1d2c/ffffff?text=LOJA';
+      atualizarBoxLinkExclusivo();
+
+      const btnStatus = document.getElementById('btnToggleStatus');
+      if (lojaDados.aberto) {
+        btnStatus.className = 'px-5 py-3 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-2';
+        btnStatus.innerHTML = '<i class="fa-solid fa-door-open"></i> LOJA ABERTA (Clique para Fechar)';
+      } else {
+        btnStatus.className = 'px-5 py-3 rounded-xl font-extrabold text-sm bg-red-600 hover:bg-red-700 text-white transition flex items-center gap-2';
+        btnStatus.innerHTML = '<i class="fa-solid fa-door-closed"></i> LOJA FECHADA (Clique para Abrir)';
+      }
+
+      const cardapio = lojaDados.cardapio || {};
+      document.getElementById('editCarnes').value = cardapio.carnes || '';
+      document.getElementById('editAcomp').value = cardapio.acompanhamentos || '';
+      document.getElementById('editSaladas').value = cardapio.saladas || '';
+
+      const tamanhos = cardapio.tamanhos ? Object.entries(cardapio.tamanhos) : [];
+      document.getElementById('listaTamanhosAdmin').innerHTML = tamanhos.length ? tamanhos.map(([tid, t]) => `
+        <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border text-xs">
+          <span class="font-bold">${t.nome} — <span class="text-[#ea1d2c]">${formatBRL(t.preco)}</span></span>
+          <button onclick="removerTamanho('${tid}')" class="text-red-500 hover:text-red-700 font-bold">Excluir</button>
+        </div>`).join('') : '<p class="text-xs text-gray-400">Nenhum tamanho cadastrado.</p>';
+
+      const produtos = lojaDados.produtos ? Object.entries(lojaDados.produtos) : [];
+      document.getElementById('listaProdutosAdmin').innerHTML = produtos.length ? produtos.map(([pid, p]) => `
+        <div class="flex items-center justify-between bg-gray-50 p-2.5 rounded-xl border text-xs">
+          <div class="flex items-center gap-2.5">
+            <img src="${p.imagem || 'https://placehold.co/60x60'}" class="w-10 h-10 rounded-lg object-cover" />
+            <div>
+              <p class="font-bold text-gray-900">${p.nome}</p>
+              <p class="text-[#ea1d2c] font-extrabold">${formatBRL(p.preco)}</p>
+            </div>
+          </div>
+          <button onclick="removerProduto('${pid}')" class="text-red-500 font-bold px-2">Remover</button>
+        </div>`).join('') : '<p class="text-xs text-gray-400">Nenhum produto extra cadastrado.</p>';
+
+      const bairros = lojaDados.bairros ? Object.entries(lojaDados.bairros) : [];
+      document.getElementById('listaBairrosAdmin').innerHTML = bairros.length ? bairros.map(([bid, b]) => {
+        const oficiais = ruasOficiaisDoBairro(b.nome);
+        const ativas = obterRuasAtivasBairro(b);
+
+        return `
+          <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="font-extrabold text-sm text-gray-900">${b.nome}</span>
+                <span class="ml-2 text-xs font-extrabold text-emerald-700">${formatBRL(b.taxa)}</span>
+              </div>
+              <button onclick="removerBairro('${bid}')" class="text-xs text-red-600 font-bold hover:underline">Excluir Bairro</button>
+            </div>
+
+            ${oficiais.length > 0 ? `
+              <p class="text-[11px] text-gray-600 font-semibold">Marque as ruas oficiais deste bairro que você atende (${ativas.length}/${oficiais.length}):</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto bg-white p-2.5 rounded-lg border scroll-pedidos">
+                ${oficiais.map(r => {
+                  const checked = ativas.includes(r);
+                  return `
+                    <label class="flex items-center gap-2 text-xs cursor-pointer hover:bg-gray-50 p-1 rounded">
+                      <input type="checkbox" ${checked ? 'checked' : ''} onchange="alternarRuaLoja('${bid}', '${r.replace(/'/g, "\\'")}')" class="accent-[#ea1d2c]" />
+                      <span class="truncate">${r}</span>
+                    </label>`;
+                }).join('')}
+              </div>
+            ` : `
+              <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">
+                Nenhuma rua cadastrada para o bairro <b>${b.nome}</b> no Admin ASSEMCO ainda. Cadastre lá para liberar a seleção.
+              </p>
+            `}
+          </div>`;
+      }).join('') : '<p class="text-xs text-gray-400">Nenhum bairro cadastrado ainda.</p>';
+    }
+
+    function alternarStatusLoja() {
+      db.ref(`restaurantes/${lojaId}/aberto`).set(!lojaDados.aberto);
+    }
+
+    function adicionarTamanho() {
+      const nome = document.getElementById('novoTamNome').value.trim();
+      const preco = parseFloat(document.getElementById('novoTamPreco').value);
+      if (!nome || isNaN(preco)) return alert('Informe o nome e o valor da marmita.');
+      db.ref(`restaurantes/${lojaId}/cardapio/tamanhos`).push({ nome, preco });
+      document.getElementById('novoTamNome').value = '';
+      document.getElementById('novoTamPreco').value = '';
+    }
+
+    function removerTamanho(tid) {
+      db.ref(`restaurantes/${lojaId}/cardapio/tamanhos/${tid}`).remove();
+    }
+
+    function salvarCardapioDiario() {
+      db.ref(`restaurantes/${lojaId}/cardapio`).update({
+        carnes: document.getElementById('editCarnes').value.trim(),
+        acompanhamentos: document.getElementById('editAcomp').value.trim(),
+        saladas: document.getElementById('editSaladas').value.trim()
+      });
+      alert('Cardápio do dia atualizado ao vivo para os associados!');
+    }
+
+    async function adicionarProduto() {
+      const nome = document.getElementById('prodNome').value.trim();
+      const preco = parseFloat(document.getElementById('prodPreco').value);
+      const descricao = document.getElementById('prodDesc').value.trim();
+      const file = document.getElementById('prodFotoFile').files[0];
+
+      if (!nome || isNaN(preco)) return alert('Informe nome e preço do produto.');
+      const imagem = await comprimirImagem(file, 360);
+
+      await db.ref(`restaurantes/${lojaId}/produtos`).push({ nome, preco, descricao, imagem });
+      document.getElementById('prodNome').value = '';
+      document.getElementById('prodPreco').value = '';
+      document.getElementById('prodDesc').value = '';
+      document.getElementById('prodFotoFile').value = '';
+    }
+
+    function removerProduto(pid) {
+      if (!exigirSenhaAdmin('excluir produto')) return;
+      db.ref(`restaurantes/${lojaId}/produtos/${pid}`).remove();
+    }
+
+    function adicionarBairro() {
+      const nome = document.getElementById('bairroNome').value.trim();
+      const taxa = parseFloat(document.getElementById('bairroTaxa').value);
+      if (!nome || isNaN(taxa)) return alert('Informe o nome do bairro e o valor da taxa.');
+      const ruasIniciais = ruasOficiaisDoBairro(nome);
+      db.ref(`restaurantes/${lojaId}/bairros`).push({ nome, taxa, ruas: ruasIniciais });
+      document.getElementById('bairroNome').value = '';
+      document.getElementById('bairroTaxa').value = '';
+    }
+
+    function removerBairro(bid) {
+      if (!exigirSenhaAdmin('excluir bairro e taxa')) return;
+      db.ref(`restaurantes/${lojaId}/bairros/${bid}`).remove();
+    }
+
+    async function alternarRuaLoja(bid, rua) {
+      const bairroObj = (lojaDados.bairros && lojaDados.bairros[bid]) || {};
+      const oficiais = ruasOficiaisDoBairro(bairroObj.nome);
+      let atuais = obterRuasAtivasBairro(bairroObj);
+
+      if (atuais.includes(rua)) {
+        atuais = atuais.filter(item => item !== rua);
+      } else {
+        if (oficiais.includes(rua)) {
+          atuais.push(rua);
+        }
+      }
+
+      await db.ref(`restaurantes/${lojaId}/bairros/${bid}/ruas`).set(atuais);
+    }
+  </script>
+</body>
+</html>
     .scroll-pedidos::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
     .scroll-pedidos::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     .scroll-pedidos::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
