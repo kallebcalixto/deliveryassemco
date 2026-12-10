@@ -271,6 +271,8 @@
   </div>
 
   <script>
+    const SENHA_MASTER = "Sa200783";
+
     const firebaseConfig = {
       apiKey: "AIzaSyBAdf7aL98bRAwFx6WeztHv2SQPQTUi7Ac",
       authDomain: "delivery-3d0b7.firebaseapp.com",
@@ -290,6 +292,16 @@
     let ultimoHtmlRelatorioDia = '';
 
     document.getElementById('dataRelatorioDia').value = new Date().toISOString().slice(0, 10);
+
+    function exigirSenhaAdmin(acaoTexto) {
+      const digitada = prompt(`Ação protegida (${acaoTexto}). Digite a senha do Admin:`);
+      if (digitada === null) return false;
+      if (digitada !== SENHA_MASTER) {
+        alert('Senha do admin incorreta. Ação bloqueada.');
+        return false;
+      }
+      return true;
+    }
 
     db.ref('ruas_colombo').on('value', (snap) => {
       ruasBaseColombo = snap.val() || {};
@@ -890,6 +902,7 @@
     }
 
     function removerProduto(pid) {
+      if (!exigirSenhaAdmin('excluir produto')) return;
       db.ref(`restaurantes/${lojaId}/produtos/${pid}`).remove();
     }
 
@@ -904,6 +917,7 @@
     }
 
     function removerBairro(bid) {
+      if (!exigirSenhaAdmin('excluir bairro e taxa')) return;
       db.ref(`restaurantes/${lojaId}/bairros/${bid}`).remove();
     }
 
