@@ -934,7 +934,7 @@
       const total = subtotal + taxa;
 
       const linhasItens = carrinho.map(i =>
-        `• *${i.qtd}x ${i.nome}* - ${formatBRL(i.preco * item.qtd)}${i.detalhes ? `\n   _${i.detalhes}_` : ''}`
+        `• *${i.qtd}x ${i.nome}* - ${formatBRL(i.preco * i.qtd)}${i.detalhes ? `\n   _${i.detalhes}_` : ''}`
       ).join('\n');
 
       const mensagem =
@@ -955,13 +955,21 @@ ${linhasItens}
 💰 *TOTAL:* *${formatBRL(total)}*
 💳 *Pagamento:* ${pagamento}`;
 
-      const foneLoja = (loja.whatsapp || '').replace(/\D/g, '');
-      const foneFinal = foneLoja.startsWith('55') ? foneLoja : '55' + foneLoja;
-      const url = `https://wa.me/${foneFinal}?text=${encodeURIComponent(mensagem)}`;
+      const foneLimpo = String(loja.whatsapp || '').replace(/\D/g, '');
+      if (!foneLimpo) {
+        return alert('WhatsApp do restaurante não configurado.');
+      }
+
+      const foneFinal = foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`;
+      const url = `https://api.whatsapp.com/send?phone=${foneFinal}&text=${encodeURIComponent(mensagem)}`;
 
       fecharCarrinho();
       aguardandoRetornoWhatsApp = true;
-      window.open(url, '_blank');
+
+      const novaJanela = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!novaJanela || novaJanela.closed || typeof novaJanela.closed === 'undefined') {
+        window.location.href = url;
+      }
     }
   </script>
 </body>
