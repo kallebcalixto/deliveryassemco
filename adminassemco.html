@@ -17,7 +17,7 @@
 
     @media print {
       body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
-      #masterLogin, #masterPainel, #modalEditarRestaurante { display: none !important; }
+      #masterLogin, #masterPainel, #modalEditarRestaurante, #modalArquivosLoja { display: none !important; }
       #areaImpressaoRelatorioAssemco {
         display: block !important;
         width: 100%;
@@ -65,32 +65,32 @@
       </button>
     </div>
 
-    <!-- SEÇÃO 0: RELATÓRIOS MENSAIS (30 DIAS) E NOTAS FISCAIS EM PDF RECEBIDAS -->
+    <!-- SEÇÃO 0: APENAS QUEM MANDOU NA TELA (CLIQUE NA LOJA PARA VER OS ARQUIVOS DO MÊS) -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <!-- RELATÓRIOS MENSAIS DE ASSOCIADOS -->
+      <!-- RELATÓRIOS MENSAIS DE ASSOCIADOS (AGRUPADO POR LOJA) -->
       <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
           <div>
             <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
               <i class="fa-solid fa-file-lines text-indigo-700"></i> Relatórios Mensais (30d - Associados)
             </h3>
-            <p class="text-xs text-gray-500 mt-0.5">Baixe cada relatório em PDF para leitura completa e arquivo.</p>
+            <p class="text-xs text-gray-500 mt-0.5">Clique no nome da loja para abrir os relatórios guardados por mês.</p>
           </div>
           <span id="contadorRelatorios30d" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800">0</span>
         </div>
-        <div id="listaRelatoriosMensaisAssemco" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+        <div id="listaRelatoriosMensaisAssemco" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
           <p class="text-xs text-gray-400 py-4 text-center">Nenhum relatório mensal recebido ainda.</p>
         </div>
       </div>
 
-      <!-- NOTAS FISCAIS EM PDF ENVIADAS PELAS LOJAS -->
+      <!-- NOTAS FISCAIS EM PDF ENVIADAS PELAS LOJAS (AGRUPADO POR LOJA) -->
       <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
           <div>
             <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
               <i class="fa-solid fa-file-pdf text-[#ea1d2c]"></i> Notas Fiscais (PDF) Recebidas das Lojas
             </h3>
-            <p class="text-xs text-gray-500 mt-0.5">Baixe diretamente os PDFs enviados pelos lojistas.</p>
+            <p class="text-xs text-gray-500 mt-0.5">Clique no nome da loja para abrir os PDFs do mês referente.</p>
           </div>
           <span id="contadorNotasPdf" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-red-50 text-[#ea1d2c]">0</span>
         </div>
@@ -245,6 +245,30 @@
     </div>
   </div>
 
+  <!-- MODAL AO CLICAR EM CIMA DA LOJA (ARQUIVOS / RELATÓRIOS DO MÊS REFERENTE) -->
+  <div id="modalArquivosLoja" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white max-w-2xl w-full rounded-2xl shadow-2xl border border-gray-100 max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-gray-900 text-white flex items-center justify-between gap-3">
+        <div>
+          <span id="modalArquivosBadge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-white/15">ARQUIVOS GUARDADOS</span>
+          <h3 id="modalArquivosTituloLoja" class="text-lg font-extrabold mt-1">Nome da Loja</h3>
+        </div>
+        <button onclick="fecharModalArquivosLoja()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="px-5 py-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between gap-3">
+        <span class="text-xs font-bold text-gray-600">Mês referente:</span>
+        <select id="filtroMesArquivosLoja" onchange="renderConteudoModalArquivosLoja()" class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-bold bg-white">
+          <option value="todos">Todos os meses</option>
+        </select>
+      </div>
+
+      <div id="conteudoModalArquivosLoja" class="p-5 overflow-y-auto space-y-3 flex-1 text-xs"></div>
+    </div>
+  </div>
+
   <!-- MODAL EDITAR RESTAURANTE E SENHA -->
   <div id="modalEditarRestaurante" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white max-w-lg w-full rounded-2xl p-6 shadow-2xl border border-gray-100 max-h-[92vh] overflow-y-auto space-y-4">
@@ -336,6 +360,7 @@
     let relatoriosMensaisCache = {};
     let notasFiscaisCache = {};
     let listaRelatoriosPlanos = [];
+    let modalArquivosState = { tipo: null, lojaKey: null };
 
     if (sessionStorage.getItem('assemco_master_ok') === '1') {
       iniciarMaster();
@@ -350,6 +375,38 @@
       const d = new Date(Number(ts));
       if (isNaN(d.getTime())) return '-';
       return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function obterMesReferente(item) {
+      if (item.mesReferencia) return String(item.mesReferencia).trim();
+      if (item.mes) return String(item.mes).trim();
+      if (item.ciclo30Dias) return String(item.ciclo30Dias).trim();
+      const ts = Number(item.enviadoEm || item.criadoEm || item.timestamp || 0);
+      if (ts > 0) {
+        const d = new Date(ts);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      return 'Sem mês';
+    }
+
+    function chaveVisto(tipo, itemKey) {
+      return `assemco_visto_${tipo}_${itemKey}`;
+    }
+
+    function foiVisto(tipo, item, itemKey) {
+      if (item && item.lido === true) return true;
+      return localStorage.getItem(chaveVisto(tipo, itemKey)) === '1';
+    }
+
+    function marcarGrupoComoVisto(tipo, itens) {
+      itens.forEach((it) => {
+        if (it._key) {
+          localStorage.setItem(chaveVisto(tipo, it._key), '1');
+        }
+        if (it._dbPath && it.lido !== true) {
+          db.ref(`${it._dbPath}/lido`).set(true).catch(() => {});
+        }
+      });
     }
 
     function exigirSenhaAdminAssemco(acao) {
@@ -381,11 +438,17 @@
       db.ref('relatorios_mensais_assemco').on('value', (snap) => {
         relatoriosMensaisCache = snap.val() || {};
         renderRelatoriosMensaisAssemco();
+        if (!document.getElementById('modalArquivosLoja').classList.contains('hidden') && modalArquivosState.tipo === 'relatorio') {
+          renderConteudoModalArquivosLoja();
+        }
       });
 
       db.ref('notas_fiscais_assemco').on('value', (snap) => {
         notasFiscaisCache = snap.val() || {};
         renderNotasFiscaisAssemco();
+        if (!document.getElementById('modalArquivosLoja').classList.contains('hidden') && modalArquivosState.tipo === 'pdf') {
+          renderConteudoModalArquivosLoja();
+        }
       });
 
       db.ref('restaurantes').on('value', (snap) => {
@@ -443,13 +506,12 @@
       });
     }
 
-    function baixarRelatorioPdf(index) {
-      const r = listaRelatoriosPlanos[index];
+    function baixarRelatorioPdfPorObjeto(r) {
       if (!r) return;
 
-      const nomeLoja = r.restauranteNome || r.restauranteId || 'Loja';
-      const ciclo = r.ciclo30Dias || '-';
-      const nomeArquivo = `relatorio_assemco_${String(nomeLoja).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_ciclo_${ciclo}.pdf`;
+      const nomeLoja = r.restauranteNome || r.lojaNome || r.restauranteId || 'Loja';
+      const ciclo = obterMesReferente(r);
+      const nomeArquivo = `relatorio_assemco_${String(nomeLoja).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${String(ciclo).toLowerCase().replace(/[^a-z0-9]+/g, '_')}.pdf`;
 
       if (window.jspdf && window.jspdf.jsPDF) {
         const { jsPDF } = window.jspdf;
@@ -464,9 +526,9 @@
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(11);
         doc.text(`Restaurante: ${nomeLoja}`, 14, y); y += 6;
-        doc.text(`Ciclo: ${ciclo} (30 dias) | Enviado em: ${formatDataHora(r.enviadoEm)}`, 14, y); y += 6;
+        doc.text(`Mes / Ciclo: ${ciclo} | Enviado em: ${formatDataHora(r.enviadoEm || r.criadoEm)}`, 14, y); y += 6;
         doc.text(`Pedidos Associados: ${r.qtdPedidosAssociados || 0} | Total Bruto: ${formatBRL(r.totalBrutoPedidos)}`, 14, y); y += 6;
-        doc.text(`Taxa Associado: ${formatBRL(r.taxaAssociadoTotal)} | Tarifa Loja (R$0,05): ${formatBRL(r.taxaLojaCobrada)}`, 14, y); y += 6;
+        doc.text(`Taxa Associado: ${formatBRL(r.taxaAssociadoTotal)} | Tarifa Loja: ${formatBRL(r.taxaLojaCobrada)}`, 14, y); y += 6;
         doc.text(`Lucro Plataforma Total: ${formatBRL(r.lucroPlataformaTotal)}`, 14, y); y += 10;
 
         doc.setFont('helvetica', 'bold');
@@ -493,7 +555,6 @@
         return;
       }
 
-      // Fallback para impressão/PDF nativo do navegador caso jsPDF não carregue
       const pedidosRows = (Array.isArray(r.pedidos) ? r.pedidos : []).map(p => `
         <tr>
           <td>${p.data || '-'}</td>
@@ -505,7 +566,7 @@
 
       document.getElementById('areaImpressaoRelatorioAssemco').innerHTML = `
         <h2>Relatório Mensal ASSEMCO — ${nomeLoja}</h2>
-        <p><strong>Ciclo:</strong> ${ciclo} | <strong>Enviado em:</strong> ${formatDataHora(r.enviadoEm)}</p>
+        <p><strong>Mês / Ciclo:</strong> ${ciclo} | <strong>Enviado em:</strong> ${formatDataHora(r.enviadoEm || r.criadoEm)}</p>
         <p><strong>Pedidos:</strong> ${r.qtdPedidosAssociados || 0} | <strong>Total Bruto:</strong> ${formatBRL(r.totalBrutoPedidos)} | <strong>Tarifa Loja:</strong> ${formatBRL(r.taxaLojaCobrada)} | <strong>Lucro Total:</strong> ${formatBRL(r.lucroPlataformaTotal)}</p>
         <table>
           <thead>
@@ -517,88 +578,285 @@
       window.print();
     }
 
-    function renderRelatoriosMensaisAssemco() {
-      const container = document.getElementById('listaRelatoriosMensaisAssemco');
-      const badge = document.getElementById('contadorRelatorios30d');
-      const itens = [];
+    function baixarRelatorioPdf(index) {
+      baixarRelatorioPdfPorObjeto(listaRelatoriosPlanos[index]);
+    }
+
+    function agruparRelatoriosPorLoja() {
+      const grupos = {};
+      listaRelatoriosPlanos = [];
 
       Object.entries(relatoriosMensaisCache).forEach(([rid, ciclos]) => {
         if (!ciclos || typeof ciclos !== 'object') return;
         Object.entries(ciclos).forEach(([cicloKey, rel]) => {
-          itens.push({ rid, cicloKey, ...rel });
+          if (!rel || typeof rel !== 'object') return;
+          const item = {
+            rid,
+            cicloKey,
+            _key: `rel_${rid}_${cicloKey}`,
+            _dbPath: `relatorios_mensais_assemco/${rid}/${cicloKey}`,
+            ...rel
+          };
+          listaRelatoriosPlanos.push(item);
+
+          const lojaNome = rel.restauranteNome || rel.lojaNome || (lojasCache[rid] && lojasCache[rid].nome) || rid;
+          const lojaKey = rid || String(lojaNome).toLowerCase().trim();
+          if (!grupos[lojaKey]) {
+            grupos[lojaKey] = {
+              lojaKey,
+              lojaNome,
+              itens: [],
+              novos: 0,
+              ultimoTs: 0,
+              ultimoMes: ''
+            };
+          }
+          grupos[lojaKey].itens.push(item);
+          if (!foiVisto('relatorio', item, item._key)) {
+            grupos[lojaKey].novos += 1;
+          }
+          const ts = Number(rel.enviadoEm || rel.criadoEm || 0);
+          if (ts >= grupos[lojaKey].ultimoTs) {
+            grupos[lojaKey].ultimoTs = ts;
+            grupos[lojaKey].ultimoMes = obterMesReferente(item);
+          }
         });
       });
 
-      itens.sort((a, b) => Number(b.enviadoEm || 0) - Number(a.enviadoEm || 0));
-      listaRelatoriosPlanos = itens;
-      badge.textContent = `${itens.length}`;
+      listaRelatoriosPlanos.sort((a, b) => Number(b.enviadoEm || b.criadoEm || 0) - Number(a.enviadoEm || a.criadoEm || 0));
 
-      if (!itens.length) {
+      return Object.values(grupos).sort((a, b) => {
+        if (b.novos !== a.novos) return b.novos - a.novos;
+        return b.ultimoTs - a.ultimoTs;
+      });
+    }
+
+    function agruparNotasPorLoja() {
+      const grupos = {};
+
+      Object.entries(notasFiscaisCache).forEach(([rid, porLoja]) => {
+        if (!porLoja || typeof porLoja !== 'object') return;
+        Object.entries(porLoja).forEach(([nid, nf]) => {
+          if (!nf || typeof nf !== 'object') return;
+          const item = {
+            rid,
+            nid,
+            _key: `nf_${rid}_${nid}`,
+            _dbPath: `notas_fiscais_assemco/${rid}/${nid}`,
+            ...nf
+          };
+          const lojaNome = nf.restauranteNome || nf.lojaNome || (lojasCache[rid] && lojasCache[rid].nome) || rid;
+          const lojaKey = rid || String(lojaNome).toLowerCase().trim();
+
+          if (!grupos[lojaKey]) {
+            grupos[lojaKey] = {
+              lojaKey,
+              lojaNome,
+              itens: [],
+              novos: 0,
+              ultimoTs: 0,
+              ultimoMes: ''
+            };
+          }
+          grupos[lojaKey].itens.push(item);
+          if (!foiVisto('pdf', item, item._key)) {
+            grupos[lojaKey].novos += 1;
+          }
+          const ts = Number(nf.enviadoEm || nf.criadoEm || 0);
+          if (ts >= grupos[lojaKey].ultimoTs) {
+            grupos[lojaKey].ultimoTs = ts;
+            grupos[lojaKey].ultimoMes = obterMesReferente(item);
+          }
+        });
+      });
+
+      return Object.values(grupos).sort((a, b) => {
+        if (b.novos !== a.novos) return b.novos - a.novos;
+        return b.ultimoTs - a.ultimoTs;
+      });
+    }
+
+    function renderRelatoriosMensaisAssemco() {
+      const container = document.getElementById('listaRelatoriosMensaisAssemco');
+      const badge = document.getElementById('contadorRelatorios30d');
+      const grupos = agruparRelatoriosPorLoja();
+
+      const totalNovos = grupos.reduce((acc, g) => acc + g.novos, 0);
+      badge.textContent = totalNovos > 0 ? `${totalNovos} novo(s)` : `${grupos.length} loja(s)`;
+
+      if (!grupos.length) {
         container.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">Nenhum relatório mensal recebido ainda.</p>`;
         return;
       }
 
-      container.innerHTML = itens.map((r, idx) => `
-        <div class="border border-indigo-100 bg-indigo-50/40 rounded-xl p-3.5 text-xs space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-extrabold text-gray-900 text-sm">${r.restauranteNome || r.restauranteId}</span>
-            <span class="px-2 py-0.5 rounded-full bg-indigo-900 text-white font-bold text-[11px]">Ciclo ${r.ciclo30Dias || '-'}</span>
+      container.innerHTML = grupos.map((g) => {
+        const nomeEsc = String(g.lojaNome).replace(/'/g, "\\'");
+        const keyEsc = String(g.lojaKey).replace(/'/g, "\\'");
+        return `
+          <div onclick="abrirModalArquivosLoja('relatorio', '${keyEsc}', '${nomeEsc}')"
+            class="cursor-pointer rounded-xl p-3.5 border transition flex items-center justify-between gap-3 ${
+              g.novos > 0
+                ? 'bg-indigo-50/70 border-indigo-200 hover:border-indigo-500'
+                : 'bg-gray-50 border-gray-200 hover:border-gray-400'
+            }">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-gray-900 text-sm truncate">${g.lojaNome}</span>
+                ${g.novos > 0
+                  ? `<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-900 text-white">Novo Relatório (${g.novos})</span>`
+                  : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600">Visto</span>`
+                }
+              </div>
+              <p class="text-[11px] text-gray-500 mt-1">
+                Mês ref.: <b>${g.ultimoMes || '-'}</b> • ${g.itens.length} relatório(s) guardado(s)
+              </p>
+            </div>
+            <span class="text-xs font-extrabold text-indigo-900 shrink-0">
+              Abrir <i class="fa-solid fa-chevron-right ml-1"></i>
+            </span>
           </div>
-          <div class="text-gray-600">
-            Pedidos Associados: <b>${r.qtdPedidosAssociados || 0}</b> • Total Bruto: <b>${formatBRL(r.totalBrutoPedidos)}</b>
-          </div>
-          <div class="text-gray-700">
-            Tarifa Loja (R$0,05/ped): <b>${formatBRL(r.taxaLojaCobrada)}</b> • Lucro Total (R$0,10/ped): <b class="text-emerald-700">${formatBRL(r.lucroPlataformaTotal)}</b>
-          </div>
-          <div class="flex items-center justify-between gap-2 pt-1">
-            <span class="text-[11px] text-gray-400">Enviado em: ${formatDataHora(r.enviadoEm)}</span>
-            <button onclick="baixarRelatorioPdf(${idx})"
-              class="px-3 py-1.5 rounded-lg bg-indigo-900 hover:bg-black text-white font-extrabold text-[11px] flex items-center gap-1.5 shrink-0">
-              <i class="fa-solid fa-file-pdf"></i> Baixar PDF
-            </button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function renderNotasFiscaisAssemco() {
       const container = document.getElementById('listaNotasFiscaisAssemco');
       const badge = document.getElementById('contadorNotasPdf');
-      const notas = [];
+      const grupos = agruparNotasPorLoja();
 
-      Object.entries(notasFiscaisCache).forEach(([rid, porLoja]) => {
-        if (!porLoja || typeof porLoja !== 'object') return;
-        Object.entries(porLoja).forEach(([nid, nf]) => {
-          notas.push({ rid, nid, ...nf });
-        });
-      });
+      const totalNovos = grupos.reduce((acc, g) => acc + g.novos, 0);
+      badge.textContent = totalNovos > 0 ? `${totalNovos} novo(s)` : `${grupos.length} loja(s)`;
 
-      notas.sort((a, b) => Number(b.enviadoEm || 0) - Number(a.enviadoEm || 0));
-      badge.textContent = `${notas.length}`;
-
-      if (!notas.length) {
+      if (!grupos.length) {
         container.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">Nenhuma Nota Fiscal em PDF recebida ainda.</p>`;
         return;
       }
 
-      container.innerHTML = notas.map(nf => {
-        const nomeArquivo = nf.nomeArquivo || `nf_${nf.restauranteId || 'loja'}.pdf`;
+      container.innerHTML = grupos.map((g) => {
+        const nomeEsc = String(g.lojaNome).replace(/'/g, "\\'");
+        const keyEsc = String(g.lojaKey).replace(/'/g, "\\'");
         return `
-          <div class="border border-gray-200 bg-gray-50 rounded-xl p-3 flex items-center justify-between gap-3 text-xs">
+          <div onclick="abrirModalArquivosLoja('pdf', '${keyEsc}', '${nomeEsc}')"
+            class="cursor-pointer rounded-xl p-3.5 border transition flex items-center justify-between gap-3 ${
+              g.novos > 0
+                ? 'bg-red-50/70 border-red-200 hover:border-[#ea1d2c]'
+                : 'bg-gray-50 border-gray-200 hover:border-gray-400'
+            }">
             <div class="min-w-0">
-              <div class="font-extrabold text-gray-900 truncate">${nf.restauranteNome || nf.rid}</div>
-              <div class="text-gray-600 truncate"><i class="fa-solid fa-file-pdf text-red-600 mr-1"></i> ${nf.referencia || nomeArquivo}</div>
-              <div class="text-[11px] text-gray-400">Recebida em: ${formatDataHora(nf.enviadoEm)}</div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-gray-900 text-sm truncate">${g.lojaNome}</span>
+                ${g.novos > 0
+                  ? `<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#ea1d2c] text-white">Novo PDF (${g.novos})</span>`
+                  : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600">Visto</span>`
+                }
+              </div>
+              <p class="text-[11px] text-gray-500 mt-1">
+                Mês ref.: <b>${g.ultimoMes || '-'}</b> • ${g.itens.length} PDF(s) guardado(s)
+              </p>
             </div>
-            ${nf.pdfBase64 ? `
-              <a href="${nf.pdfBase64}" download="${nomeArquivo}"
-                class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-black text-white font-extrabold shrink-0 flex items-center gap-1.5">
-                <i class="fa-solid fa-download"></i> Baixar PDF
-              </a>
-            ` : '<span class="text-red-500 font-bold shrink-0">Sem arquivo</span>'}
+            <span class="text-xs font-extrabold text-[#ea1d2c] shrink-0">
+              Abrir <i class="fa-solid fa-chevron-right ml-1"></i>
+            </span>
           </div>
         `;
       }).join('');
+    }
+
+    function abrirModalArquivosLoja(tipo, lojaKey, lojaNome) {
+      modalArquivosState = { tipo, lojaKey };
+
+      document.getElementById('modalArquivosBadge').textContent = tipo === 'pdf'
+        ? 'NOTAS FISCAIS / PDFs ENVIADOS'
+        : 'RELATÓRIOS MENSAIS ENVIADOS';
+      document.getElementById('modalArquivosTituloLoja').textContent = lojaNome;
+
+      const grupos = tipo === 'pdf' ? agruparNotasPorLoja() : agruparRelatoriosPorLoja();
+      const grupo = grupos.find(g => String(g.lojaKey) === String(lojaKey));
+      const itens = grupo ? grupo.itens : [];
+
+      marcarGrupoComoVisto(tipo, itens);
+      if (tipo === 'pdf') renderNotasFiscaisAssemco();
+      else renderRelatoriosMensaisAssemco();
+
+      const meses = [...new Set(itens.map(i => obterMesReferente(i)).filter(Boolean))].sort().reverse();
+      const selectMes = document.getElementById('filtroMesArquivosLoja');
+      selectMes.innerHTML = `<option value="todos">Todos os meses (${itens.length})</option>` +
+        meses.map(m => `<option value="${m}">${m}</option>`).join('');
+
+      renderConteudoModalArquivosLoja();
+      document.getElementById('modalArquivosLoja').classList.remove('hidden');
+    }
+
+    function renderConteudoModalArquivosLoja() {
+      const { tipo, lojaKey } = modalArquivosState;
+      const container = document.getElementById('conteudoModalArquivosLoja');
+      const mesSel = document.getElementById('filtroMesArquivosLoja').value;
+
+      const grupos = tipo === 'pdf' ? agruparNotasPorLoja() : agruparRelatoriosPorLoja();
+      const grupo = grupos.find(g => String(g.lojaKey) === String(lojaKey));
+
+      if (!grupo || !grupo.itens.length) {
+        container.innerHTML = `<p class="text-gray-400 text-center py-6">Nenhum arquivo encontrado para esta loja.</p>`;
+        return;
+      }
+
+      const filtrados = grupo.itens
+        .filter(it => mesSel === 'todos' || obterMesReferente(it) === mesSel)
+        .sort((a, b) => Number(b.enviadoEm || b.criadoEm || 0) - Number(a.enviadoEm || a.criadoEm || 0));
+
+      if (tipo === 'pdf') {
+        container.innerHTML = filtrados.map((nf) => {
+          const mesRef = obterMesReferente(nf);
+          const nomeArquivo = nf.nomeArquivo || `nf_${nf.restauranteId || nf.rid || 'loja'}_${mesRef}.pdf`;
+          return `
+            <div class="border border-gray-200 rounded-xl p-3.5 bg-gray-50 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded bg-gray-900 text-white font-extrabold text-[11px]">Mês: ${mesRef}</span>
+                  <span class="text-[11px] text-gray-400">${formatDataHora(nf.enviadoEm || nf.criadoEm)}</span>
+                </div>
+                <div class="font-bold text-gray-900 truncate mt-1.5"><i class="fa-solid fa-file-pdf text-red-600 mr-1"></i> ${nf.referencia || nomeArquivo}</div>
+              </div>
+              ${nf.pdfBase64 ? `
+                <a href="${nf.pdfBase64}" download="${nomeArquivo}"
+                  class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-black text-white font-extrabold shrink-0 flex items-center gap-1.5">
+                  <i class="fa-solid fa-download"></i> Baixar PDF
+                </a>
+              ` : '<span class="text-red-500 font-bold shrink-0">Sem arquivo</span>'}
+            </div>
+          `;
+        }).join('');
+      } else {
+        container.innerHTML = filtrados.map((r) => {
+          const mesRef = obterMesReferente(r);
+          const idxGlobal = listaRelatoriosPlanos.findIndex(x => x._key === r._key);
+          return `
+            <div class="border border-indigo-100 rounded-xl p-3.5 bg-indigo-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded bg-indigo-900 text-white font-extrabold text-[11px]">Mês / Ciclo: ${mesRef}</span>
+                  <span class="text-[11px] text-gray-400">${formatDataHora(r.enviadoEm || r.criadoEm)}</span>
+                </div>
+                <div class="text-gray-700">
+                  Pedidos Associados: <b>${r.qtdPedidosAssociados || 0}</b> • Total Bruto: <b>${formatBRL(r.totalBrutoPedidos)}</b>
+                </div>
+                <div class="text-gray-700">
+                  Tarifa Loja: <b>${formatBRL(r.taxaLojaCobrada)}</b> • Lucro Total: <b class="text-emerald-700">${formatBRL(r.lucroPlataformaTotal)}</b>
+                </div>
+              </div>
+              <button onclick="baixarRelatorioPdf(${idxGlobal})"
+                class="px-3 py-2 rounded-xl bg-indigo-900 hover:bg-black text-white font-extrabold flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+                <i class="fa-solid fa-file-pdf"></i> Baixar PDF
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function fecharModalArquivosLoja() {
+      document.getElementById('modalArquivosLoja').classList.add('hidden');
+      modalArquivosState = { tipo: null, lojaKey: null };
     }
 
     function normalizarChaveCodigo(codigo) {
