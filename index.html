@@ -45,6 +45,7 @@
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 cursor-pointer" onclick="voltarInicio()">
         <img
+          id="headerLogoImg"
           src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQziev41D422-twFf6EjtC5SMijYUOWnPXEfONtne61NDBLV2Y5BTd_yxy0&s=10"
           alt="Logo ASSEMCO"
           onerror="this.style.display='none'; document.getElementById('fallbackIcon').classList.remove('hidden');"
@@ -55,10 +56,10 @@
         </div>
         <div>
           <div class="flex items-center gap-1.5">
-            <span class="font-extrabold text-lg tracking-tight text-gray-900">ASSEMCO</span>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-red-50 ifood-red-text">Delivery</span>
+            <span id="headerBrandTitle" class="font-extrabold text-lg tracking-tight text-gray-900">ASSEMCO</span>
+            <span id="headerBrandBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-red-50 ifood-red-text">Delivery</span>
           </div>
-          <p class="text-xs text-gray-500 flex items-center gap-1">
+          <p id="headerSubTitle" class="text-xs text-gray-500 flex items-center gap-1">
             <i class="fa-solid fa-location-dot ifood-red-text"></i> Exclusivo Associados • Colombo - PR
           </p>
         </div>
@@ -76,7 +77,7 @@
   <main id="viewHome" class="max-w-5xl mx-auto px-4 pt-5">
 
     <!-- DESTAQUE CENTRAL MAIOR DA LOGO ASSEMCO -->
-    <div class="bg-white rounded-3xl p-5 sm:p-6 mb-5 shadow-xs border border-gray-100 flex flex-col items-center justify-center text-center">
+    <div id="bannerLogoAssemco" class="bg-white rounded-3xl p-5 sm:p-6 mb-5 shadow-xs border border-gray-100 flex flex-col items-center justify-center text-center">
       <div class="bg-white rounded-2xl px-6 py-4 shadow-sm border border-gray-100 mb-3 flex items-center justify-center">
         <img
           src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQziev41D422-twFf6EjtC5SMijYUOWnPXEfONtne61NDBLV2Y5BTd_yxy0&s=10"
@@ -90,7 +91,7 @@
     </div>
 
     <!-- Banner ASSEMCO -->
-    <div class="rounded-2xl bg-gradient-to-r from-[#ea1d2c] to-[#b9101d] text-white p-5 md:p-6 mb-6 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div id="bannerConvenioAssemco" class="rounded-2xl bg-gradient-to-r from-[#ea1d2c] to-[#b9101d] text-white p-5 md:p-6 mb-6 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
       <div>
         <span class="inline-block text-[11px] uppercase tracking-wider font-bold bg-white/20 px-2.5 py-1 rounded-full mb-2">
           Convênio Oficial ASSEMCO Colombo
@@ -105,7 +106,7 @@
     </div>
 
     <!-- Busca e Filtro -->
-    <div class="flex flex-col sm:flex-row gap-3 mb-6">
+    <div id="barraBuscaFiltros" class="flex flex-col sm:flex-row gap-3 mb-6">
       <div class="relative flex-1">
         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
         <input id="searchInput" type="text" oninput="renderLojas()" placeholder="Buscar restaurante ou prato do dia..."
@@ -119,7 +120,7 @@
 
     <!-- Lista de Restaurantes -->
     <div class="flex items-center justify-between mb-3">
-      <h2 class="font-extrabold text-lg text-gray-900">Restaurantes Conveniados</h2>
+      <h2 id="tituloListaLojas" class="font-extrabold text-lg text-gray-900">Restaurantes Conveniados</h2>
       <span id="contadorLojas" class="text-xs font-semibold text-gray-500">Carregando...</span>
     </div>
 
@@ -133,7 +134,7 @@
 
   <!-- TELA 2: CARDÁPIO DO RESTAURANTE + MONTAR MARMITEX -->
   <section id="viewLoja" class="hidden max-w-5xl mx-auto px-4 pt-4">
-    <button onclick="voltarInicio()" class="inline-flex items-center gap-2 text-sm font-bold text-gray-600 hover:text-gray-900 mb-4">
+    <button id="btnVoltarRestaurantes" onclick="voltarInicio()" class="inline-flex items-center gap-2 text-sm font-bold text-gray-600 hover:text-gray-900 mb-4">
       <i class="fa-solid fa-arrow-left"></i> Voltar para restaurantes
     </button>
 
@@ -338,6 +339,9 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
+    const paramsURL = new URLSearchParams(window.location.search);
+    const lojaExclusivaId = (paramsURL.get('loja') || '').trim();
+
     let lojasMap = {};
     let associadosMap = {};
     let ruasColomboMap = {};
@@ -347,8 +351,52 @@
     let aguardandoRetornoWhatsApp = false;
     let timerRetornoNormal = null;
 
+    if (lojaExclusivaId) {
+      document.getElementById('bannerLogoAssemco').classList.add('hidden');
+      document.getElementById('bannerConvenioAssemco').classList.add('hidden');
+      document.getElementById('barraBuscaFiltros').classList.add('hidden');
+      document.getElementById('btnVoltarRestaurantes').classList.add('hidden');
+      document.getElementById('viewHome').classList.add('hidden');
+    }
+
     db.ref('restaurantes').on('value', (snap) => {
       lojasMap = snap.val() || {};
+
+      if (lojaExclusivaId) {
+        const lojaExclusiva = lojasMap[lojaExclusivaId];
+        if (!lojaExclusiva || lojaExclusiva.ativo === false) {
+          lojaAtualId = null;
+          document.title = 'Loja Indisponível';
+          document.getElementById('headerBrandTitle').textContent = 'LOJA';
+          document.getElementById('headerBrandBadge').textContent = 'Indisponível';
+          document.getElementById('viewLoja').classList.add('hidden');
+          document.getElementById('viewHome').classList.remove('hidden');
+          document.getElementById('tituloListaLojas').textContent = 'Acesso Direto da Loja';
+          document.getElementById('contadorLojas').textContent = 'Indisponível';
+          document.getElementById('listaLojas').innerHTML = `
+            <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-gray-100">
+              <i class="fa-solid fa-store-slash text-3xl text-red-400 mb-2"></i>
+              <p class="font-bold text-gray-800">Esta loja não foi encontrada ou está inativa.</p>
+              <p class="text-xs text-gray-500 mt-1">Verifique o link enviado pelo estabelecimento.</p>
+            </div>`;
+          return;
+        }
+
+        lojaAtualId = lojaExclusivaId;
+        document.title = `${lojaExclusiva.nome} | Pedido Direto`;
+        document.getElementById('headerBrandTitle').textContent = lojaExclusiva.nome;
+        document.getElementById('headerBrandBadge').textContent = 'Loja Oficial';
+        document.getElementById('headerSubTitle').innerHTML = `<i class="fa-solid fa-store ifood-red-text"></i> ${lojaExclusiva.categoria || 'Atendimento Direto'} • Colombo - PR`;
+        if (lojaExclusiva.logo) {
+          document.getElementById('headerLogoImg').src = lojaExclusiva.logo;
+        }
+
+        document.getElementById('viewHome').classList.add('hidden');
+        document.getElementById('viewLoja').classList.remove('hidden');
+        renderDetalhesLoja(lojaExclusivaId);
+        return;
+      }
+
       renderLojas();
       if (lojaAtualId) {
         if (!lojasMap[lojaAtualId] || lojasMap[lojaAtualId].ativo === false) {
@@ -570,6 +618,7 @@
     }
 
     function voltarInicio() {
+      if (lojaExclusivaId) return;
       lojaAtualId = null;
       document.getElementById('viewLoja').classList.add('hidden');
       document.getElementById('viewHome').classList.remove('hidden');
@@ -917,3 +966,1226 @@ ${linhasItens}
   </script>
 </body>
 </html>
+```[cite: 27, 31]
+
+---
+
+### 2. `adminloja.html` (gera o link `index.html?loja=ID` da própria loja)
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel do Restaurante | ASSEMCO Delivery</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f4f5f7; }
+  </style>
+</head>
+<body class="text-gray-800 pb-16">
+
+  <!-- TELA DE LOGIN DO RESTAURANTE -->
+  <div id="loginBox" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-2xl p-6 sm:p-8 shadow-lg border border-gray-100">
+      <div class="w-12 h-12 rounded-xl bg-[#ea1d2c] text-white flex items-center justify-center text-xl font-bold mb-4">
+        <i class="fa-solid fa-store"></i>
+      </div>
+      <h1 class="text-2xl font-extrabold text-gray-900">Portal do Restaurante</h1>
+      <p class="text-sm text-gray-500 mt-1 mb-6">Acesse com o usuário e senha fornecidos pela ASSEMCO Colombo.</p>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Usuário / Login da Loja</label>
+          <input id="loginUser" type="text" placeholder="Ex: saborcolombo"
+            class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#ea1d2c]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Senha de Acesso</label>
+          <input id="loginPass" type="password" placeholder="••••••"
+            class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#ea1d2c]" />
+        </div>
+        <button onclick="fazerLoginLoja()" class="w-full py-3.5 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm transition">
+          Entrar no Painel da Loja
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAINEL OPERACIONAL DO RESTAURANTE -->
+  <div id="painelLoja" class="hidden max-w-5xl mx-auto px-4 pt-6">
+    <!-- Barra Superior -->
+    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <img id="lojaLogoPreview" src="" class="w-14 h-14 rounded-xl object-cover border" />
+        <div>
+          <span class="text-[11px] font-bold uppercase text-[#ea1d2c]">Gestão da Loja • ASSEMCO</span>
+          <h2 id="lojaTitulo" class="text-xl font-extrabold text-gray-900">Carregando...</h2>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="btnToggleStatus" onclick="alternarStatusLoja()"
+          class="px-5 py-3 rounded-xl font-extrabold text-sm shadow-xs transition flex items-center gap-2">
+        </button>
+        <button onclick="sairLoja()" class="px-3.5 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">
+          Sair
+        </button>
+      </div>
+    </div>
+
+    <!-- LINK EXCLUSIVO DA LOJA -->
+    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 mb-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+        <div>
+          <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+            <i class="fa-solid fa-link text-[#ea1d2c]"></i> Link Direto da Sua Loja
+          </h3>
+          <p class="text-xs text-gray-500 mt-0.5">
+            Envie este link para seus clientes. Ele abre <strong>apenas a sua loja</strong>, sem passar pela multiplataforma.
+          </p>
+        </div>
+        <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-red-50 text-[#ea1d2c] w-fit">
+          Link Exclusivo
+        </span>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <input id="linkExclusivoLojaInput" type="text" readonly
+          class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-xs sm:text-sm font-semibold text-gray-800" />
+        <button onclick="copiarLinkExclusivoLoja()"
+          class="px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shrink-0">
+          <i class="fa-solid fa-copy"></i> Copiar Link
+        </button>
+        <button onclick="enviarLinkLojaWhatsApp()"
+          class="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shrink-0">
+          <i class="fa-brands fa-whatsapp text-base"></i> Enviar no WhatsApp
+        </button>
+      </div>
+      <p id="msgLinkCopiado" class="hidden text-xs font-bold text-emerald-700 mt-2">
+        ✔ Link exclusivo da loja copiado!
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- 1. CARDÁPIO DIÁRIO DA MARMITEX -->
+      <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4 h-fit">
+        <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+          <i class="fa-solid fa-utensils text-[#ea1d2c]"></i> Cardápio Diário da Marmitex
+        </h3>
+
+        <!-- Tamanhos e Preços -->
+        <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
+          <label class="block text-xs font-extrabold uppercase text-gray-600">Tamanhos e Valores da Marmita</label>
+          <div id="listaTamanhosAdmin" class="space-y-2"></div>
+          <div class="flex gap-2 pt-1">
+            <input id="novoTamNome" type="text" placeholder="Ex: Marmita Média" class="flex-1 px-3 py-2 rounded-lg border text-xs bg-white" />
+            <input id="novoTamPreco" type="number" step="0.01" placeholder="Preço (R$)" class="w-28 px-3 py-2 rounded-lg border text-xs bg-white" />
+            <button onclick="adicionarTamanho()" class="px-3 py-2 rounded-lg bg-gray-900 text-white text-xs font-bold">+ Add</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Carnes / Misturas de Hoje (uma por linha)</label>
+          <textarea id="editCarnes" rows="3" placeholder="Bife Acebolado&#10;Frango Grelhado&#10;Bisteca Suína"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Acompanhamentos / Guarnições (um por linha)</label>
+          <textarea id="editAcomp" rows="3" placeholder="Arroz Branco&#10;Feijão Carioca&#10;Macarrão ao Alho e Óleo&#10;Farofa"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Saladas de Hoje (uma por linha)</label>
+          <textarea id="editSaladas" rows="2" placeholder="Alface e Tomate&#10;Maionese&#10;Beterraba"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
+        </div>
+
+        <button onclick="salvarCardapioDiario()" class="w-full py-3 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm transition">
+          <i class="fa-solid fa-floppy-disk mr-1"></i> Atualizar Cardápio no App Agora
+        </button>
+      </div>
+
+      <!-- 2. PRODUTOS / BEBIDAS E BAIRROS + RUAS DA BASE ASSEMCO -->
+      <div class="space-y-6">
+        <!-- Produtos e Bebidas -->
+        <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+          <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+            <i class="fa-solid fa-bottle-water text-[#ea1d2c]"></i> Bebidas, Sobremesas e Produtos Extras
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="prodNome" type="text" placeholder="Nome (Ex: Coca-Cola 2L)" class="px-3 py-2.5 rounded-xl border text-sm" />
+            <input id="prodPreco" type="number" step="0.01" placeholder="Preço (Ex: 12.00)" class="px-3 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <input id="prodDesc" type="text" placeholder="Descrição curta (opcional)" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
+          
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Foto do Produto (Opcional - Carrega direto)</label>
+            <input id="prodFotoFile" type="file" accept="image/*" class="text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-red-50 file:text-[#ea1d2c] file:font-bold" />
+          </div>
+
+          <button onclick="adicionarProduto()" class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-sm">
+            + Cadastrar Produto na Loja
+          </button>
+
+          <div id="listaProdutosAdmin" class="space-y-2 max-h-60 overflow-y-auto pt-2 border-t"></div>
+        </div>
+
+        <!-- Bairros, Taxas e Ruas Oficiais de Colombo -->
+        <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+          <div>
+            <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+              <i class="fa-solid fa-motorcycle text-[#ea1d2c]"></i> Bairros, Taxas e Ruas Cobertas (Base ASSEMCO)
+            </h3>
+            <p class="text-xs text-gray-500 mt-0.5">As ruas vêm direto do banco oficial de Colombo cadastrado no Admin ASSEMCO.</p>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="bairroNome" list="listaBairrosBaseColombo" type="text" placeholder="Bairro em Colombo (Ex: Maracanã)" class="flex-1 px-3 py-2.5 rounded-xl border text-sm" />
+            <datalist id="listaBairrosBaseColombo"></datalist>
+            <input id="bairroTaxa" type="number" step="0.01" placeholder="Taxa R$" class="w-28 px-3 py-2.5 rounded-xl border text-sm" />
+            <button onclick="adicionarBairro()" class="px-4 py-2.5 rounded-xl bg-[#ea1d2c] text-white font-bold text-sm">+ Add</button>
+          </div>
+
+          <div id="listaBairrosAdmin" class="space-y-3 max-h-[30rem] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBAdf7aL98bRAwFx6WeztHv2SQPQTUi7Ac",
+      authDomain: "delivery-3d0b7.firebaseapp.com",
+      databaseURL: "https://delivery-3d0b7-default-rtdb.firebaseio.com",
+      projectId: "delivery-3d0b7",
+      storageBucket: "delivery-3d0b7.firebasestorage.app",
+      messagingSenderId: "827655567128",
+      appId: "1:827655567128:web:919b419a9a243891d6506d"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let lojaId = localStorage.getItem('assemco_loja_id') || null;
+    let lojaDados = null;
+    let ruasBaseColombo = {};
+
+    db.ref('ruas_colombo').on('value', (snap) => {
+      ruasBaseColombo = snap.val() || {};
+      atualizarDatalistBairros();
+      if (lojaDados) renderPainel();
+    });
+
+    if (lojaId) conectarLoja(lojaId);
+
+    function gerarLinkExclusivoLoja(idLoja) {
+      const cleanHref = window.location.href.split('#')[0].split('?')[0];
+      const baseDir = cleanHref.substring(0, cleanHref.lastIndexOf('/') + 1);
+      return `${baseDir}index.html?loja=${encodeURIComponent(idLoja)}`;
+    }
+
+    function atualizarBoxLinkExclusivo() {
+      const input = document.getElementById('linkExclusivoLojaInput');
+      if (!input || !lojaId) return;
+      input.value = gerarLinkExclusivoLoja(lojaId);
+    }
+
+    function copiarLinkExclusivoLoja() {
+      const input = document.getElementById('linkExclusivoLojaInput');
+      if (!input || !input.value) return;
+      input.select();
+      input.setSelectionRange(0, 99999);
+      navigator.clipboard.writeText(input.value).then(() => {
+        const msg = document.getElementById('msgLinkCopiado');
+        msg.classList.remove('hidden');
+        setTimeout(() => msg.classList.add('hidden'), 3000);
+      });
+    }
+
+    function enviarLinkLojaWhatsApp() {
+      const input = document.getElementById('linkExclusivoLojaInput');
+      if (!input || !input.value) return;
+      const nomeLoja = (lojaDados && lojaDados.nome) ? lojaDados.nome : 'nossa loja';
+      const texto = `Olá! Faça seu pedido direto pelo link exclusivo da *${nomeLoja}*: ${input.value}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+    }
+
+    function normalizarTexto(txt) {
+      return String(txt || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function atualizarDatalistBairros() {
+      const dl = document.getElementById('listaBairrosBaseColombo');
+      if (!dl) return;
+      const bairrosUnicos = [...new Set(Object.values(ruasBaseColombo).map(i => (i.bairro || '').trim()).filter(Boolean))];
+      bairrosUnicos.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      dl.innerHTML = bairrosUnicos.map(b => `<option value="${b}"></option>`).join('');
+    }
+
+    function ruasOficiaisDoBairro(nomeBairro) {
+      const alvo = normalizarTexto(nomeBairro);
+      if (!alvo) return [];
+      const lista = Object.values(ruasBaseColombo)
+        .filter(item => normalizarTexto(item.bairro) === alvo)
+        .map(item => String(item.rua || '').trim())
+        .filter(Boolean);
+      return [...new Set(lista)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    }
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function comprimirImagem(file, maxW = 400) {
+      return new Promise((resolve) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function fazerLoginLoja() {
+      const user = document.getElementById('loginUser').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value.trim();
+      if (!user || !pass) return alert('Preencha usuário e senha.');
+
+      const snap = await db.ref('restaurantes').once('value');
+      const todas = snap.val() || {};
+      const encontrada = Object.entries(todas).find(([id, l]) =>
+        (l.usuario || '').toLowerCase() === user && l.senha === pass
+      );
+
+      if (!encontrada) return alert('Usuário ou senha inválidos.');
+      if (encontrada[1].ativo === false) return alert('Este restaurante está bloqueado pela administração da ASSEMCO.');
+
+      lojaId = encontrada[0];
+      localStorage.setItem('assemco_loja_id', lojaId);
+      conectarLoja(lojaId);
+    }
+
+    function sairLoja() {
+      localStorage.removeItem('assemco_loja_id');
+      location.reload();
+    }
+
+    function conectarLoja(id) {
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('painelLoja').classList.remove('hidden');
+      atualizarBoxLinkExclusivo();
+
+      db.ref('restaurantes/' + id).on('value', (snap) => {
+        lojaDados = snap.val();
+        if (!lojaDados) return sairLoja();
+        renderPainel();
+      });
+    }
+
+    function obterRuasAtivasBairro(bairroObj) {
+      if (!bairroObj) return [];
+      const oficiais = ruasOficiaisDoBairro(bairroObj.nome);
+      if (Array.isArray(bairroObj.ruas) && bairroObj.ruas.length > 0) {
+        return bairroObj.ruas.filter(r => oficiais.includes(r));
+      }
+      return oficiais;
+    }
+
+    function renderPainel() {
+      document.getElementById('lojaTitulo').textContent = lojaDados.nome;
+      document.getElementById('lojaLogoPreview').src = lojaDados.logo || 'https://placehold.co/100x100/ea1d2c/ffffff?text=LOJA';
+      atualizarBoxLinkExclusivo();
+
+      const btnStatus = document.getElementById('btnToggleStatus');
+      if (lojaDados.aberto) {
+        btnStatus.className = 'px-5 py-3 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-2';
+        btnStatus.innerHTML = '<i class="fa-solid fa-door-open"></i> LOJA ABERTA (Clique para Fechar)';
+      } else {
+        btnStatus.className = 'px-5 py-3 rounded-xl font-extrabold text-sm bg-red-600 hover:bg-red-700 text-white transition flex items-center gap-2';
+        btnStatus.innerHTML = '<i class="fa-solid fa-door-closed"></i> LOJA FECHADA (Clique para Abrir)';
+      }
+
+      const cardapio = lojaDados.cardapio || {};
+      document.getElementById('editCarnes').value = cardapio.carnes || '';
+      document.getElementById('editAcomp').value = cardapio.acompanhamentos || '';
+      document.getElementById('editSaladas').value = cardapio.saladas || '';
+
+      const tamanhos = cardapio.tamanhos ? Object.entries(cardapio.tamanhos) : [];
+      document.getElementById('listaTamanhosAdmin').innerHTML = tamanhos.length ? tamanhos.map(([tid, t]) => `
+        <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border text-xs">
+          <span class="font-bold">${t.nome} — <span class="text-[#ea1d2c]">${formatBRL(t.preco)}</span></span>
+          <button onclick="removerTamanho('${tid}')" class="text-red-500 hover:text-red-700 font-bold">Excluir</button>
+        </div>`).join('') : '<p class="text-xs text-gray-400">Nenhum tamanho cadastrado.</p>';
+
+      const produtos = lojaDados.produtos ? Object.entries(lojaDados.produtos) : [];
+      document.getElementById('listaProdutosAdmin').innerHTML = produtos.length ? produtos.map(([pid, p]) => `
+        <div class="flex items-center justify-between bg-gray-50 p-2.5 rounded-xl border text-xs">
+          <div class="flex items-center gap-2.5">
+            <img src="${p.imagem || 'https://placehold.co/60x60'}" class="w-10 h-10 rounded-lg object-cover" />
+            <div>
+              <p class="font-bold text-gray-900">${p.nome}</p>
+              <p class="text-[#ea1d2c] font-extrabold">${formatBRL(p.preco)}</p>
+            </div>
+          </div>
+          <button onclick="removerProduto('${pid}')" class="text-red-500 font-bold px-2">Remover</button>
+        </div>`).join('') : '<p class="text-xs text-gray-400">Nenhum produto extra cadastrado.</p>';
+
+      const bairros = lojaDados.bairros ? Object.entries(lojaDados.bairros) : [];
+      document.getElementById('listaBairrosAdmin').innerHTML = bairros.length ? bairros.map(([bid, b]) => {
+        const oficiais = ruasOficiaisDoBairro(b.nome);
+        const ativas = obterRuasAtivasBairro(b);
+
+        return `
+          <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="font-extrabold text-sm text-gray-900">${b.nome}</span>
+                <span class="ml-2 text-xs font-extrabold text-emerald-700">${formatBRL(b.taxa)}</span>
+              </div>
+              <button onclick="removerBairro('${bid}')" class="text-xs text-red-600 font-bold hover:underline">Excluir Bairro</button>
+            </div>
+
+            ${oficiais.length > 0 ? `
+              <p class="text-[11px] text-gray-600 font-semibold">Marque as ruas oficiais deste bairro que você atende (${ativas.length}/${oficiais.length}):</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto bg-white p-2.5 rounded-lg border">
+                ${oficiais.map(r => {
+                  const checked = ativas.includes(r);
+                  return `
+                    <label class="flex items-center gap-2 text-xs cursor-pointer hover:bg-gray-50 p-1 rounded">
+                      <input type="checkbox" ${checked ? 'checked' : ''} onchange="alternarRuaLoja('${bid}', '${r.replace(/'/g, "\\'")}')" class="accent-[#ea1d2c]" />
+                      <span class="truncate">${r}</span>
+                    </label>`;
+                }).join('')}
+              </div>
+            ` : `
+              <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">
+                Nenhuma rua cadastrada para o bairro <b>${b.nome}</b> no Admin ASSEMCO ainda. Cadastre lá para liberar a seleção.
+              </p>
+            `}
+          </div>`;
+      }).join('') : '<p class="text-xs text-gray-400">Nenhum bairro cadastrado ainda.</p>';
+    }
+
+    function alternarStatusLoja() {
+      db.ref(`restaurantes/${lojaId}/aberto`).set(!lojaDados.aberto);
+    }
+
+    function adicionarTamanho() {
+      const nome = document.getElementById('novoTamNome').value.trim();
+      const preco = parseFloat(document.getElementById('novoTamPreco').value);
+      if (!nome || isNaN(preco)) return alert('Informe o nome e o valor da marmita.');
+      db.ref(`restaurantes/${lojaId}/cardapio/tamanhos`).push({ nome, preco });
+      document.getElementById('novoTamNome').value = '';
+      document.getElementById('novoTamPreco').value = '';
+    }
+
+    function removerTamanho(tid) {
+      db.ref(`restaurantes/${lojaId}/cardapio/tamanhos/${tid}`).remove();
+    }
+
+    function salvarCardapioDiario() {
+      db.ref(`restaurantes/${lojaId}/cardapio`).update({
+        carnes: document.getElementById('editCarnes').value.trim(),
+        acompanhamentos: document.getElementById('editAcomp').value.trim(),
+        saladas: document.getElementById('editSaladas').value.trim()
+      });
+      alert('Cardápio do dia atualizado ao vivo para os associados!');
+    }
+
+    async function adicionarProduto() {
+      const nome = document.getElementById('prodNome').value.trim();
+      const preco = parseFloat(document.getElementById('prodPreco').value);
+      const descricao = document.getElementById('prodDesc').value.trim();
+      const file = document.getElementById('prodFotoFile').files[0];
+
+      if (!nome || isNaN(preco)) return alert('Informe nome e preço do produto.');
+      const imagem = await comprimirImagem(file, 360);
+
+      await db.ref(`restaurantes/${lojaId}/produtos`).push({ nome, preco, descricao, imagem });
+      document.getElementById('prodNome').value = '';
+      document.getElementById('prodPreco').value = '';
+      document.getElementById('prodDesc').value = '';
+      document.getElementById('prodFotoFile').value = '';
+    }
+
+    function removerProduto(pid) {
+      db.ref(`restaurantes/${lojaId}/produtos/${pid}`).remove();
+    }
+
+    function adicionarBairro() {
+      const nome = document.getElementById('bairroNome').value.trim();
+      const taxa = parseFloat(document.getElementById('bairroTaxa').value);
+      if (!nome || isNaN(taxa)) return alert('Informe o nome do bairro e o valor da taxa.');
+      const ruasIniciais = ruasOficiaisDoBairro(nome);
+      db.ref(`restaurantes/${lojaId}/bairros`).push({ nome, taxa, ruas: ruasIniciais });
+      document.getElementById('bairroNome').value = '';
+      document.getElementById('bairroTaxa').value = '';
+    }
+
+    function removerBairro(bid) {
+      db.ref(`restaurantes/${lojaId}/bairros/${bid}`).remove();
+    }
+
+    async function alternarRuaLoja(bid, rua) {
+      const bairroObj = (lojaDados.bairros && lojaDados.bairros[bid]) || {};
+      const oficiais = ruasOficiaisDoBairro(bairroObj.nome);
+      let atuais = obterRuasAtivasBairro(bairroObj);
+
+      if (atuais.includes(rua)) {
+        atuais = atuais.filter(item => item !== rua);
+      } else {
+        if (oficiais.includes(rua)) {
+          atuais.push(rua);
+        }
+      }
+
+      await db.ref(`restaurantes/${lojaId}/bairros/${bid}/ruas`).set(atuais);
+    }
+  </script>
+</body>
+</html>
+```[cite: 28, 31]
+
+---
+
+### 3. `adminassemco.html` (com botão para copiar o link `index.html?loja=ID` de cada loja)
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Geral ASSEMCO | Gestão de Restaurantes, Associados e Ruas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
+  </style>
+</head>
+<body class="text-gray-800 pb-16">
+
+  <!-- LOGIN MASTER ASSEMCO -->
+  <div id="masterLogin" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-2xl p-6 sm:p-8 shadow-xl border border-gray-100">
+      <div class="w-12 h-12 rounded-xl bg-gray-900 text-white flex items-center justify-center text-xl mb-4">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <h1 class="text-2xl font-extrabold text-gray-900">Administração ASSEMCO</h1>
+      <p class="text-sm text-gray-500 mt-1 mb-6">Acesso restrito à diretoria para credenciar restaurantes, códigos de associados e ruas de Colombo.</p>
+
+      <input id="masterPassInput" type="password" placeholder="Digite a Senha Master ASSEMCO"
+        class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm mb-4 focus:outline-none focus:border-gray-900" />
+      <button onclick="entrarMaster()" class="w-full py-3.5 rounded-xl bg-gray-900 hover:bg-black text-white font-extrabold text-sm transition">
+        Acessar Painel Master
+      </button>
+    </div>
+  </div>
+
+  <!-- PAINEL MASTER -->
+  <div id="masterPainel" class="hidden max-w-5xl mx-auto px-4 pt-6 space-y-8">
+    <div class="bg-gray-900 text-white rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <span class="text-xs uppercase tracking-wider text-red-400 font-bold">ASSEMCO Colombo - PR</span>
+        <h2 class="text-2xl font-extrabold">Central ASSEMCO • Restaurantes, Associados e Ruas</h2>
+      </div>
+      <button onclick="sairMaster()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">
+        Sair do Admin
+      </button>
+    </div>
+
+    <!-- SEÇÃO 1: RESTAURANTES -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- FORMULÁRIO CADASTRAR NOVO RESTAURANTE -->
+      <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-3.5 h-fit">
+        <h3 class="font-extrabold text-base text-gray-900">
+          <i class="fa-solid fa-plus-circle text-[#ea1d2c] mr-1"></i> Cadastrar Novo Restaurante
+        </h3>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Nome do Restaurante *</label>
+          <input id="cadNome" type="text" placeholder="Ex: Restaurante Sabor de Colombo" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Especialidade / Categoria</label>
+          <input id="cadCategoria" type="text" placeholder="Ex: Marmitex e Comida Caseira" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">WhatsApp que Recebe os Pedidos *</label>
+          <input id="cadWhatsapp" type="tel" placeholder="41999999999 (com DDD)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Tempo Estimado de Entrega</label>
+          <input id="cadTempo" type="text" value="35-50 min" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Usuário da Loja *</label>
+            <input id="cadUsuario" type="text" placeholder="Ex: saborcolombo" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Senha da Loja *</label>
+            <input id="cadSenha" type="text" placeholder="Ex: 123456" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Logo do Restaurante (Carrega direto)</label>
+          <input id="cadLogoFile" type="file" accept="image/*" class="text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-gray-100 file:font-bold" />
+        </div>
+
+        <button onclick="cadastrarRestaurante()" class="w-full py-3 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm transition">
+          Salvar e Liberar Restaurante
+        </button>
+      </div>
+
+      <!-- LISTA DE RESTAURANTES CREDENCIADOS -->
+      <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-xs border border-gray-100">
+        <h3 class="font-extrabold text-base text-gray-900 mb-4">Restaurantes Cadastrados na Plataforma</h3>
+        <div id="listaRestaurantesMaster" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO 2: CÓDIGOS AUTORIZADOS DE ASSOCIADOS ASSEMCO -->
+    <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-gray-100 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
+        <div>
+          <h3 class="font-extrabold text-lg text-gray-900 flex items-center gap-2">
+            <i class="fa-solid fa-id-card-clip text-[#ea1d2c]"></i> Códigos Autorizados de Associados ASSEMCO
+          </h3>
+          <p class="text-xs text-gray-500 mt-0.5">Apenas códigos cadastrados aqui serão aceitos na hora de enviar pedidos no app do cliente.</p>
+        </div>
+        <span id="contadorCodigos" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">0 código(s)</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Importar em lote ou cadastrar individual -->
+        <div class="space-y-4">
+          <div class="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-3">
+            <label class="block text-xs font-extrabold uppercase text-gray-700">Adicionar Código Individual</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="codIndividualNumero" type="text" placeholder="Código / Matrícula (Ex: 1045)" class="px-3 py-2.5 rounded-xl border bg-white text-sm font-bold" />
+              <input id="codIndividualNome" type="text" placeholder="Nome do associado (opcional)" class="px-3 py-2.5 rounded-xl border bg-white text-sm" />
+            </div>
+            <button onclick="adicionarCodigoIndividual()" class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-extrabold transition">
+              + Adicionar Código
+            </button>
+          </div>
+
+          <div class="bg-red-50/50 rounded-xl p-4 border border-red-100 space-y-2.5">
+            <label class="block text-xs font-extrabold uppercase text-[#ea1d2c]">
+              Carregar Vários Códigos de Uma Vez (Planilha / Lista)
+            </label>
+            <p class="text-xs text-gray-600">Cole os códigos separados por linha, vírgula ou ponto e vírgula (ex: <code class="bg-white px-1.5 py-0.5 rounded border">1001, 1002, 1003</code> ou um por linha).</p>
+            <textarea id="codigosLoteTextarea" rows="5" placeholder="1001&#10;1002&#10;1003"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-white text-sm font-mono"></textarea>
+            <button onclick="importarCodigosEmLote()" class="w-full py-3 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white text-xs font-extrabold transition">
+              <i class="fa-solid fa-file-import mr-1"></i> Carregar Todos os Códigos no Banco
+            </button>
+          </div>
+        </div>
+
+        <!-- Lista de códigos cadastrados -->
+        <div class="space-y-3">
+          <input id="buscaCodigoInput" type="text" oninput="renderCodigosAssociados()" placeholder="Buscar código ou nome do associado..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm" />
+          <div id="listaCodigosAssociados" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO 3: BASE OFICIAL DE RUAS E BAIRROS DE COLOMBO -->
+    <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-gray-100 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
+        <div>
+          <h3 class="font-extrabold text-lg text-gray-900 flex items-center gap-2">
+            <i class="fa-solid fa-map-location-dot text-[#ea1d2c]"></i> Base Oficial de Ruas e Bairros de Colombo
+          </h3>
+          <p class="text-xs text-gray-500 mt-0.5">Cadastre as ruas de Colombo vinculadas ao bairro correspondente. O lojista puxará essas ruas no painel dele.</p>
+        </div>
+        <span id="contadorRuasColombo" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">0 rua(s)</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Cadastro individual e em lote -->
+        <div class="space-y-4">
+          <div class="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-3">
+            <label class="block text-xs font-extrabold uppercase text-gray-700">Adicionar Rua + Bairro Individual</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="ruaIndividualNome" type="text" placeholder="Nome da Rua (Ex: Rua Abel Scuissiato)" class="px-3 py-2.5 rounded-xl border bg-white text-sm font-semibold" />
+              <input id="ruaIndividualBairro" type="text" placeholder="Bairro de Colombo (Ex: Maracanã)" class="px-3 py-2.5 rounded-xl border bg-white text-sm font-semibold" />
+            </div>
+            <button onclick="adicionarRuaColomboIndividual()" class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-extrabold transition">
+              + Salvar Rua de Colombo
+            </button>
+          </div>
+
+          <div class="bg-blue-50/50 rounded-xl p-4 border border-blue-100 space-y-2.5">
+            <label class="block text-xs font-extrabold uppercase text-blue-900">
+              Carregar Várias Ruas + Bairros de Uma Vez (Lote)
+            </label>
+            <p class="text-xs text-gray-600">
+              Uma rua por linha usando <code class="bg-white px-1.5 py-0.5 rounded border">|</code> ou <code class="bg-white px-1.5 py-0.5 rounded border">;</code> ou <code class="bg-white px-1.5 py-0.5 rounded border"> - </code> entre a Rua e o Bairro.<br/>
+              Ex.: <code class="bg-white px-1.5 py-0.5 rounded border">Rua das Flores | Maracanã</code>
+            </p>
+            <textarea id="ruasLoteTextarea" rows="5" placeholder="Rua das Flores | Maracanã&#10;Rua XV de Novembro | Centro&#10;Rua São Dimas | São Dimas"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-blue-200 bg-white text-sm font-mono"></textarea>
+            <button onclick="importarRuasEmLote()" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold transition">
+              <i class="fa-solid fa-layer-group mr-1"></i> Carregar Todas as Ruas no Banco
+            </button>
+          </div>
+        </div>
+
+        <!-- Lista filtrável de ruas e bairros -->
+        <div class="space-y-3">
+          <input id="buscaRuaColomboInput" type="text" oninput="renderRuasColombo()" placeholder="Buscar rua ou bairro de Colombo..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm" />
+          <div id="listaRuasColombo" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR RESTAURANTE E SENHA -->
+  <div id="modalEditarRestaurante" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white max-w-lg w-full rounded-2xl p-6 shadow-2xl border border-gray-100 max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <h3 class="font-extrabold text-lg text-gray-900">
+          <i class="fa-solid fa-pen-to-square text-[#ea1d2c] mr-1.5"></i> Editar Restaurante / Senha
+        </h3>
+        <button onclick="fecharModalEditar()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <input type="hidden" id="editLojaId" />
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">Nome do Restaurante *</label>
+        <input id="editNome" type="text" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">Especialidade / Categoria</label>
+        <input id="editCategoria" type="text" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">WhatsApp que Recebe Pedidos *</label>
+          <input id="editWhatsapp" type="tel" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Tempo Estimado</label>
+          <input id="editTempo" type="text" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        </div>
+      </div>
+
+      <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 space-y-3">
+        <p class="text-xs font-extrabold uppercase text-amber-800">
+          <i class="fa-solid fa-key mr-1"></i> Acesso do Lojista (Ver / Alterar Senha)
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Usuário da Loja *</label>
+            <input id="editUsuario" type="text" class="w-full px-3 py-2 rounded-lg border bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Senha da Loja *</label>
+            <input id="editSenha" type="text" class="w-full px-3 py-2 rounded-lg border bg-white text-sm font-bold" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3.5">
+        <img id="editLogoAtualPreview" src="" class="w-16 h-16 rounded-xl object-cover border shrink-0 bg-gray-50" />
+        <div class="flex-1">
+          <label class="block text-xs font-bold text-gray-700 mb-1">Nova Logo (Opcional)</label>
+          <input id="editLogoFile" type="file" accept="image/*" class="text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-gray-100 file:font-bold" />
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-2">
+        <button onclick="fecharModalEditar()" class="flex-1 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm">
+          Cancelar
+        </button>
+        <button onclick="salvarEdicaoRestaurante()" class="flex-1 py-3 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm">
+          Salvar Alterações
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SENHA_MASTER = "Sa200783";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBAdf7aL98bRAwFx6WeztHv2SQPQTUi7Ac",
+      authDomain: "delivery-3d0b7.firebaseapp.com",
+      databaseURL: "https://delivery-3d0b7-default-rtdb.firebaseio.com",
+      projectId: "delivery-3d0b7",
+      storageBucket: "delivery-3d0b7.firebasestorage.app",
+      messagingSenderId: "827655567128",
+      appId: "1:827655567128:web:919b419a9a243891d6506d"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let lojasCache = {};
+    let codigosCache = {};
+    let ruasColomboCache = {};
+
+    if (sessionStorage.getItem('assemco_master_ok') === '1') {
+      iniciarMaster();
+    }
+
+    function entrarMaster() {
+      const senha = document.getElementById('masterPassInput').value;
+      if (senha !== SENHA_MASTER) return alert('Senha master incorreta.');
+      sessionStorage.setItem('assemco_master_ok', '1');
+      iniciarMaster();
+    }
+
+    function sairMaster() {
+      sessionStorage.removeItem('assemco_master_ok');
+      location.reload();
+    }
+
+    function montarLinkLoja(id) {
+      const cleanHref = window.location.href.split('#')[0].split('?')[0];
+      const baseDir = cleanHref.substring(0, cleanHref.lastIndexOf('/') + 1);
+      return `${baseDir}index.html?loja=${encodeURIComponent(id)}`;
+    }
+
+    function copiarLinkMaster(id) {
+      const link = montarLinkLoja(id);
+      navigator.clipboard.writeText(link).then(() => {
+        alert('Link exclusivo da loja copiado: ' + link);
+      });
+    }
+
+    function iniciarMaster() {
+      document.getElementById('masterLogin').classList.add('hidden');
+      document.getElementById('masterPainel').classList.remove('hidden');
+
+      db.ref('restaurantes').on('value', (snap) => {
+        const dados = snap.val() || {};
+        lojasCache = dados;
+        const lista = Object.entries(dados);
+        const container = document.getElementById('listaRestaurantesMaster');
+
+        if (lista.length === 0) {
+          container.innerHTML = `<p class="text-sm text-gray-400">Nenhum restaurante cadastrado ainda.</p>`;
+          return;
+        }
+
+        container.innerHTML = lista.map(([id, l]) => `
+          <div class="border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <img src="${l.logo || 'https://placehold.co/100x100/ea1d2c/ffffff?text=LOGO'}" class="w-14 h-14 rounded-xl object-cover border" />
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-extrabold text-gray-900">${l.nome}</h4>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${l.ativo !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                    ${l.ativo !== false ? 'Convênio Ativo' : 'Bloqueado'}
+                  </span>
+                </div>
+                <p class="text-xs text-gray-500">WhatsApp: <b>${l.whatsapp}</b> • Status loja: <b>${l.aberto ? 'Aberta' : 'Fechada'}</b></p>
+                <p class="text-xs text-gray-500 mt-0.5">Acesso Lojista → Login: <b>${l.usuario}</b> | Senha: <b>${l.senha}</b></p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="copiarLinkMaster('${id}')"
+                class="px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1">
+                <i class="fa-solid fa-link"></i> Link Loja
+              </button>
+              <button onclick="abrirModalEditar('${id}')"
+                class="px-3 py-2 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold flex items-center gap-1">
+                <i class="fa-solid fa-pen"></i> Editar
+              </button>
+              <button onclick="alternarAtivo('${id}', ${l.ativo !== false})"
+                class="px-3 py-2 rounded-lg text-xs font-bold ${l.ativo !== false ? 'bg-amber-100 text-amber-800' : 'bg-emerald-600 text-white'}">
+                ${l.ativo !== false ? 'Suspender' : 'Reativar'}
+              </button>
+              <button onclick="excluirRestaurante('${id}', '${l.nome}')"
+                class="px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold">
+                Excluir
+              </button>
+            </div>
+          </div>`).join('');
+      });
+
+      db.ref('associados').on('value', (snap) => {
+        codigosCache = snap.val() || {};
+        renderCodigosAssociados();
+      });
+
+      db.ref('ruas_colombo').on('value', (snap) => {
+        ruasColomboCache = snap.val() || {};
+        renderRuasColombo();
+      });
+    }
+
+    function normalizarChaveCodigo(codigo) {
+      return String(codigo || '').trim().toUpperCase().replace(/[.#$[\]/]/g, '_');
+    }
+
+    function chaveRuaBairro(rua, bairro) {
+      const r = String(rua || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const b = String(bairro || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return `${b}__${r}`.replace(/[.#$[\]/]/g, '_').replace(/\s+/g, '_');
+    }
+
+    async function adicionarCodigoIndividual() {
+      const rawCod = document.getElementById('codIndividualNumero').value.trim();
+      const nome = document.getElementById('codIndividualNome').value.trim();
+      if (!rawCod) return alert('Informe o número ou código do associado.');
+
+      const chave = normalizarChaveCodigo(rawCod);
+      await db.ref(`associados/${chave}`).set({
+        codigo: rawCod.trim(),
+        nome: nome || '',
+        ativo: true
+      });
+
+      document.getElementById('codIndividualNumero').value = '';
+      document.getElementById('codIndividualNome').value = '';
+    }
+
+    async function importarCodigosEmLote() {
+      const texto = document.getElementById('codigosLoteTextarea').value;
+      const partes = texto.split(/[\n,;\t]+/).map(s => s.trim()).filter(Boolean);
+      if (partes.length === 0) return alert('Cole pelo menos um código na caixa de texto.');
+
+      const updates = {};
+      let adicionados = 0;
+      partes.forEach(cod => {
+        const chave = normalizarChaveCodigo(cod);
+        if (chave) {
+          updates[`associados/${chave}`] = {
+            codigo: cod,
+            nome: (codigosCache[chave] && codigosCache[chave].nome) || '',
+            ativo: true
+          };
+          adicionados++;
+        }
+      });
+
+      await db.ref().update(updates);
+      document.getElementById('codigosLoteTextarea').value = '';
+      alert(`${adicionados} código(s) carregado(s) com sucesso na base da ASSEMCO!`);
+    }
+
+    function alternarCodigoAssociado(chave, atual) {
+      db.ref(`associados/${chave}/ativo`).set(!atual);
+    }
+
+    function excluirCodigoAssociado(chave, codigo) {
+      if (confirm(`Remover o código "${codigo}" da lista de associados?`)) {
+        db.ref(`associados/${chave}`).remove();
+      }
+    }
+
+    function renderCodigosAssociados() {
+      const busca = (document.getElementById('buscaCodigoInput').value || '').toLowerCase().trim();
+      const entries = Object.entries(codigosCache);
+      document.getElementById('contadorCodigos').textContent = `${entries.length} código(s)`;
+
+      const filtrados = entries.filter(([chave, item]) => {
+        if (!busca) return true;
+        return String(item.codigo || chave).toLowerCase().includes(busca) ||
+               String(item.nome || '').toLowerCase().includes(busca);
+      });
+
+      const container = document.getElementById('listaCodigosAssociados');
+      if (filtrados.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gray-400 py-6 text-center border rounded-xl">Nenhum código cadastrado ainda.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtrados.map(([chave, item]) => {
+        const ativo = item.ativo !== false;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-gray-50 px-3.5 py-2.5 rounded-xl border text-xs">
+            <div>
+              <span class="font-extrabold text-gray-900">${item.codigo || chave}</span>
+              ${item.nome ? `<span class="text-gray-500 ml-2">• ${item.nome}</span>` : ''}
+              <span class="ml-2 px-2 py-0.5 rounded-full font-bold ${ativo ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                ${ativo ? 'Ativo' : 'Bloqueado'}
+              </span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="alternarCodigoAssociado('${chave}', ${ativo})" class="font-bold text-gray-700 hover:underline">
+                ${ativo ? 'Bloquear' : 'Ativar'}
+              </button>
+              <button onclick="excluirCodigoAssociado('${chave}', '${item.codigo || chave}')" class="font-bold text-red-600 hover:underline">
+                Excluir
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function adicionarRuaColomboIndividual() {
+      const rua = document.getElementById('ruaIndividualNome').value.trim();
+      const bairro = document.getElementById('ruaIndividualBairro').value.trim();
+      if (!rua || !bairro) return alert('Informe o nome da rua e o bairro de Colombo.');
+
+      const chave = chaveRuaBairro(rua, bairro);
+      await db.ref(`ruas_colombo/${chave}`).set({
+        rua,
+        bairro,
+        cidade: 'Colombo'
+      });
+
+      document.getElementById('ruaIndividualNome').value = '';
+    }
+
+    async function importarRuasEmLote() {
+      const texto = document.getElementById('ruasLoteTextarea').value;
+      const linhas = texto.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      if (linhas.length === 0) return alert('Cole pelo menos uma linha no formato Rua | Bairro.');
+
+      const updates = {};
+      let salvos = 0;
+
+      linhas.forEach(linha => {
+        let rua = '';
+        let bairro = '';
+        if (linha.includes('|')) {
+          [rua, bairro] = linha.split('|').map(p => p.trim());
+        } else if (linha.includes(';')) {
+          [rua, bairro] = linha.split(';').map(p => p.trim());
+        } else if (linha.includes(' - ')) {
+          const idx = linha.lastIndexOf(' - ');
+          rua = linha.slice(0, idx).trim();
+          bairro = linha.slice(idx + 3).trim();
+        }
+
+        if (rua && bairro) {
+          const chave = chaveRuaBairro(rua, bairro);
+          updates[`ruas_colombo/${chave}`] = {
+            rua,
+            bairro,
+            cidade: 'Colombo'
+          };
+          salvos++;
+        }
+      });
+
+      if (salvos === 0) {
+        return alert('Nenhuma linha válida encontrada. Use o formato: Rua das Flores | Maracanã');
+      }
+
+      await db.ref().update(updates);
+      document.getElementById('ruasLoteTextarea').value = '';
+      alert(`${salvos} rua(s) de Colombo salva(s) no banco da ASSEMCO!`);
+    }
+
+    function excluirRuaColombo(chave, rua) {
+      if (confirm(`Remover a rua "${rua}" da base de Colombo?`)) {
+        db.ref(`ruas_colombo/${chave}`).remove();
+      }
+    }
+
+    function renderRuasColombo() {
+      const busca = (document.getElementById('buscaRuaColomboInput').value || '').toLowerCase().trim();
+      const entries = Object.entries(ruasColomboCache);
+      document.getElementById('contadorRuasColombo').textContent = `${entries.length} rua(s)`;
+
+      const filtradas = entries.filter(([chave, item]) => {
+        if (!busca) return true;
+        return String(item.rua || '').toLowerCase().includes(busca) ||
+               String(item.bairro || '').toLowerCase().includes(busca);
+      });
+
+      filtradas.sort((a, b) => {
+        const ba = String(a[1].bairro || '').localeCompare(String(b[1].bairro || ''), 'pt-BR');
+        if (ba !== 0) return ba;
+        return String(a[1].rua || '').localeCompare(String(b[1].rua || ''), 'pt-BR');
+      });
+
+      const container = document.getElementById('listaRuasColombo');
+      if (filtradas.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gray-400 py-6 text-center border rounded-xl">Nenhuma rua de Colombo cadastrada ainda.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtradas.map(([chave, item]) => `
+        <div class="flex items-center justify-between gap-2 bg-gray-50 px-3.5 py-2.5 rounded-xl border text-xs">
+          <div>
+            <span class="font-extrabold text-gray-900">${item.rua}</span>
+            <span class="ml-2 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold">${item.bairro}</span>
+          </div>
+          <button onclick="excluirRuaColombo('${chave}', '${item.rua}')" class="font-bold text-red-600 hover:underline shrink-0">
+            Excluir
+          </button>
+        </div>`).join('');
+    }
+
+    function abrirModalEditar(id) {
+      const l = lojasCache[id];
+      if (!l) return;
+
+      document.getElementById('editLojaId').value = id;
+      document.getElementById('editNome').value = l.nome || '';
+      document.getElementById('editCategoria').value = l.categoria || '';
+      document.getElementById('editWhatsapp').value = l.whatsapp || '';
+      document.getElementById('editTempo').value = l.tempoEntrega || '35-50 min';
+      document.getElementById('editUsuario').value = l.usuario || '';
+      document.getElementById('editSenha').value = l.senha || '';
+      document.getElementById('editLogoAtualPreview').src = l.logo || 'https://placehold.co/100x100/ea1d2c/ffffff?text=LOGO';
+      document.getElementById('editLogoFile').value = '';
+
+      document.getElementById('modalEditarRestaurante').classList.remove('hidden');
+    }
+
+    function fecharModalEditar() {
+      document.getElementById('modalEditarRestaurante').classList.add('hidden');
+    }
+
+    async function salvarEdicaoRestaurante() {
+      const id = document.getElementById('editLojaId').value;
+      const atual = lojasCache[id];
+      if (!id || !atual) return;
+
+      const nome = document.getElementById('editNome').value.trim();
+      const categoria = document.getElementById('editCategoria').value.trim();
+      const whatsapp = document.getElementById('editWhatsapp').value.trim();
+      const tempoEntrega = document.getElementById('editTempo').value.trim();
+      const usuario = document.getElementById('editUsuario').value.trim().toLowerCase();
+      const senha = document.getElementById('editSenha').value.trim();
+      const file = document.getElementById('editLogoFile').files[0];
+
+      if (!nome || !whatsapp || !usuario || !senha) {
+        return alert('Preencha Nome, WhatsApp, Usuário e Senha da loja.');
+      }
+
+      let logoFinal = atual.logo || '';
+      if (file) {
+        logoFinal = await comprimirLogo(file, 300);
+      }
+
+      await db.ref(`restaurantes/${id}`).update({
+        nome,
+        categoria: categoria || 'Marmitex e Refeições',
+        whatsapp,
+        tempoEntrega: tempoEntrega || '35-50 min',
+        usuario,
+        senha,
+        logo: logoFinal
+      });
+
+      fecharModalEditar();
+      alert('Dados e senha do restaurante atualizados com sucesso!');
+    }
+
+    function comprimirLogo(file, maxW = 300) {
+      return new Promise((resolve) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function cadastrarRestaurante() {
+      const nome = document.getElementById('cadNome').value.trim();
+      const categoria = document.getElementById('cadCategoria').value.trim();
+      const whatsapp = document.getElementById('cadWhatsapp').value.trim();
+      const tempoEntrega = document.getElementById('cadTempo').value.trim();
+      const usuario = document.getElementById('cadUsuario').value.trim().toLowerCase();
+      const senha = document.getElementById('cadSenha').value.trim();
+      const file = document.getElementById('cadLogoFile').files[0];
+
+      if (!nome || !whatsapp || !usuario || !senha) {
+        return alert('Preencha Nome, WhatsApp, Usuário e Senha da loja.');
+      }
+
+      const logo = await comprimirLogo(file, 300);
+
+      await db.ref('restaurantes').push({
+        nome,
+        categoria: categoria || 'Marmitex e Refeições',
+        whatsapp,
+        tempoEntrega: tempoEntrega || '35-50 min',
+        usuario,
+        senha,
+        logo,
+        ativo: true,
+        aberto: false,
+        cardapio: {
+          tamanhos: {
+            p: { nome: 'Marmitex Pequena (P)', preco: 18.00 },
+            m: { nome: 'Marmitex Média (M)', preco: 22.00 },
+            g: { nome: 'Marmitex Grande (G)', preco: 26.00 }
+          },
+          carnes: 'Bife Acebolado\nFilé de Frango Grelhado',
+          acompanhamentos: 'Arroz Branco\nFeijão Carioca\nMacarrão\nFarofa',
+          saladas: 'Alface e Tomate\nMaionese'
+        }
+      });
+
+      document.getElementById('cadNome').value = '';
+      document.getElementById('cadCategoria').value = '';
+      document.getElementById('cadWhatsapp').value = '';
+      document.getElementById('cadUsuario').value = '';
+      document.getElementById('cadSenha').value = '';
+      document.getElementById('cadLogoFile').value = '';
+      alert('Restaurante cadastrado com sucesso! Passe o login e senha para o lojista acessar o adminloja.html.');
+    }
+
+    function alternarAtivo(id, atual) {
+      db.ref(`restaurantes/${id}/ativo`).set(!atual);
+    }
+
+    function excluirRestaurante(id, nome) {
+      if (confirm(`Tem certeza que deseja excluir o restaurante "${nome}"?`)) {
+        db.ref(`restaurantes/${id}`).remove();
+      }
+    }
+  </script>
+</body>
+</html>
+```[cite: 29, 31]
+
+Assim que você subir esses três arquivos no seu repositório (`index.html`, `adminloja.html` e `adminassemco.html`) e o deploy terminar, cada loja já terá o link direto apontando para `index.html?loja=ID`[cite: 27, 28, 29, 31].
