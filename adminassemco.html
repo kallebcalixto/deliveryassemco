@@ -8,12 +8,33 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
     body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
+
+    #areaImpressaoRelatorioAssemco { display: none; }
+
+    @media print {
+      body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      #masterLogin, #masterPainel, #modalEditarRestaurante { display: none !important; }
+      #areaImpressaoRelatorioAssemco {
+        display: block !important;
+        width: 100%;
+        padding: 16px;
+        font-family: Arial, sans-serif;
+        color: #000;
+        font-size: 12px;
+      }
+      table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+      th, td { border: 1px solid #333; padding: 6px; text-align: left; font-size: 11px; }
+    }
   </style>
 </head>
 <body class="text-gray-800 pb-16">
+
+  <!-- ÁREA LIMPA PARA IMPRIMIR / SALVAR RELATÓRIO EM PDF -->
+  <div id="areaImpressaoRelatorioAssemco"></div>
 
   <!-- LOGIN MASTER ASSEMCO -->
   <div id="masterLogin" class="min-h-screen flex items-center justify-center p-4">
@@ -53,11 +74,11 @@
             <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
               <i class="fa-solid fa-file-lines text-indigo-700"></i> Relatórios Mensais (30d - Associados)
             </h3>
-            <p class="text-xs text-gray-500 mt-0.5">Enviados pelas lojas ao clicar no botão de 30 dias.</p>
+            <p class="text-xs text-gray-500 mt-0.5">Baixe cada relatório em PDF para leitura completa e arquivo.</p>
           </div>
           <span id="contadorRelatorios30d" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800">0</span>
         </div>
-        <div id="listaRelatoriosMensaisAssemco" class="space-y-3 max-h-80 overflow-y-auto pr-1">
+        <div id="listaRelatoriosMensaisAssemco" class="space-y-3 max-h-96 overflow-y-auto pr-1">
           <p class="text-xs text-gray-400 py-4 text-center">Nenhum relatório mensal recebido ainda.</p>
         </div>
       </div>
@@ -73,7 +94,7 @@
           </div>
           <span id="contadorNotasPdf" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-red-50 text-[#ea1d2c]">0</span>
         </div>
-        <div id="listaNotasFiscaisAssemco" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+        <div id="listaNotasFiscaisAssemco" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
           <p class="text-xs text-gray-400 py-4 text-center">Nenhuma Nota Fiscal em PDF recebida ainda.</p>
         </div>
       </div>
@@ -314,6 +335,7 @@
     let ruasColomboCache = {};
     let relatoriosMensaisCache = {};
     let notasFiscaisCache = {};
+    let listaRelatoriosPlanos = [];
 
     if (sessionStorage.getItem('assemco_master_ok') === '1') {
       iniciarMaster();
@@ -421,6 +443,80 @@
       });
     }
 
+    function baixarRelatorioPdf(index) {
+      const r = listaRelatoriosPlanos[index];
+      if (!r) return;
+
+      const nomeLoja = r.restauranteNome || r.restauranteId || 'Loja';
+      const ciclo = r.ciclo30Dias || '-';
+      const nomeArquivo = `relatorio_assemco_${String(nomeLoja).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_ciclo_${ciclo}.pdf`;
+
+      if (window.jspdf && window.jspdf.jsPDF) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+        let y = 16;
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(15);
+        doc.text('ASSEMCO COLOMBO - RELATORIO MENSAL DE ASSOCIADOS', 14, y);
+        y += 8;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(11);
+        doc.text(`Restaurante: ${nomeLoja}`, 14, y); y += 6;
+        doc.text(`Ciclo: ${ciclo} (30 dias) | Enviado em: ${formatDataHora(r.enviadoEm)}`, 14, y); y += 6;
+        doc.text(`Pedidos Associados: ${r.qtdPedidosAssociados || 0} | Total Bruto: ${formatBRL(r.totalBrutoPedidos)}`, 14, y); y += 6;
+        doc.text(`Taxa Associado: ${formatBRL(r.taxaAssociadoTotal)} | Tarifa Loja (R$0,05): ${formatBRL(r.taxaLojaCobrada)}`, 14, y); y += 6;
+        doc.text(`Lucro Plataforma Total: ${formatBRL(r.lucroPlataformaTotal)}`, 14, y); y += 10;
+
+        doc.setFont('helvetica', 'bold');
+        doc.text('Pedidos do Ciclo:', 14, y); y += 6;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+
+        const pedidos = Array.isArray(r.pedidos) ? r.pedidos : [];
+        if (!pedidos.length) {
+          doc.text('Nenhum pedido detalhado neste ciclo.', 14, y);
+        } else {
+          pedidos.forEach((p, idx) => {
+            if (y > 275) {
+              doc.addPage();
+              y = 16;
+            }
+            const linha = `${idx + 1}. ${p.data || '-'} | Cod: ${p.codigoAssemco || '-'} | ${p.clienteNome || 'Associado'} | Total: ${formatBRL(p.total)} | Tarifa Loja: ${formatBRL(p.taxaLoja)}`;
+            doc.text(linha, 14, y);
+            y += 5.5;
+          });
+        }
+
+        doc.save(nomeArquivo);
+        return;
+      }
+
+      // Fallback para impressão/PDF nativo do navegador caso jsPDF não carregue
+      const pedidosRows = (Array.isArray(r.pedidos) ? r.pedidos : []).map(p => `
+        <tr>
+          <td>${p.data || '-'}</td>
+          <td>${p.codigoAssemco || '-'}</td>
+          <td>${p.clienteNome || 'Associado'}</td>
+          <td>${formatBRL(p.total)}</td>
+          <td>${formatBRL(p.taxaLoja)}</td>
+        </tr>`).join('');
+
+      document.getElementById('areaImpressaoRelatorioAssemco').innerHTML = `
+        <h2>Relatório Mensal ASSEMCO — ${nomeLoja}</h2>
+        <p><strong>Ciclo:</strong> ${ciclo} | <strong>Enviado em:</strong> ${formatDataHora(r.enviadoEm)}</p>
+        <p><strong>Pedidos:</strong> ${r.qtdPedidosAssociados || 0} | <strong>Total Bruto:</strong> ${formatBRL(r.totalBrutoPedidos)} | <strong>Tarifa Loja:</strong> ${formatBRL(r.taxaLojaCobrada)} | <strong>Lucro Total:</strong> ${formatBRL(r.lucroPlataformaTotal)}</p>
+        <table>
+          <thead>
+            <tr><th>Data</th><th>Código</th><th>Associado</th><th>Total</th><th>Tarifa Loja</th></tr>
+          </thead>
+          <tbody>${pedidosRows || '<tr><td colspan="5">Sem pedidos no ciclo</td></tr>'}</tbody>
+        </table>
+      `;
+      window.print();
+    }
+
     function renderRelatoriosMensaisAssemco() {
       const container = document.getElementById('listaRelatoriosMensaisAssemco');
       const badge = document.getElementById('contadorRelatorios30d');
@@ -434,6 +530,7 @@
       });
 
       itens.sort((a, b) => Number(b.enviadoEm || 0) - Number(a.enviadoEm || 0));
+      listaRelatoriosPlanos = itens;
       badge.textContent = `${itens.length}`;
 
       if (!itens.length) {
@@ -441,8 +538,8 @@
         return;
       }
 
-      container.innerHTML = itens.map(r => `
-        <div class="border border-indigo-100 bg-indigo-50/40 rounded-xl p-3.5 text-xs space-y-1.5">
+      container.innerHTML = itens.map((r, idx) => `
+        <div class="border border-indigo-100 bg-indigo-50/40 rounded-xl p-3.5 text-xs space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="font-extrabold text-gray-900 text-sm">${r.restauranteNome || r.restauranteId}</span>
             <span class="px-2 py-0.5 rounded-full bg-indigo-900 text-white font-bold text-[11px]">Ciclo ${r.ciclo30Dias || '-'}</span>
@@ -453,7 +550,13 @@
           <div class="text-gray-700">
             Tarifa Loja (R$0,05/ped): <b>${formatBRL(r.taxaLojaCobrada)}</b> • Lucro Total (R$0,10/ped): <b class="text-emerald-700">${formatBRL(r.lucroPlataformaTotal)}</b>
           </div>
-          <div class="text-[11px] text-gray-400">Enviado em: ${formatDataHora(r.enviadoEm)}</div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[11px] text-gray-400">Enviado em: ${formatDataHora(r.enviadoEm)}</span>
+            <button onclick="baixarRelatorioPdf(${idx})"
+              class="px-3 py-1.5 rounded-lg bg-indigo-900 hover:bg-black text-white font-extrabold text-[11px] flex items-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-file-pdf"></i> Baixar PDF
+            </button>
+          </div>
         </div>
       `).join('');
     }
