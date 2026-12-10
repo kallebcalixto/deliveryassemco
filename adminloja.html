@@ -11,9 +11,29 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
     body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f4f5f7; }
+
+    #areaComandaImpressao { display: none; }
+
+    @media print {
+      body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      #loginBox, #painelLoja, #modalPedidoEnviado { display: none !important; }
+      #areaComandaImpressao {
+        display: block !important;
+        width: 100%;
+        max-width: 80mm;
+        margin: 0 auto;
+        font-family: monospace, sans-serif;
+        color: #000;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+    }
   </style>
 </head>
 <body class="text-gray-800 pb-16">
+
+  <!-- ÁREA EXCLUSIVA DE IMPRESSÃO DE COMANDA -->
+  <div id="areaComandaImpressao"></div>
 
   <!-- TELA DE LOGIN DO RESTAURANTE -->
   <div id="loginBox" class="min-h-screen flex items-center justify-center p-4">
@@ -43,9 +63,9 @@
   </div>
 
   <!-- PAINEL OPERACIONAL DO RESTAURANTE -->
-  <div id="painelLoja" class="hidden max-w-5xl mx-auto px-4 pt-6">
+  <div id="painelLoja" class="hidden max-w-5xl mx-auto px-4 pt-6 space-y-6">
     <!-- Barra Superior -->
-    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="flex items-center gap-3.5">
         <img id="lojaLogoPreview" src="" class="w-14 h-14 rounded-xl object-cover border" />
         <div>
@@ -64,8 +84,32 @@
       </div>
     </div>
 
+    <!-- FILA DE PEDIDOS EM TEMPO REAL -->
+    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+            <i class="fa-solid fa-bell-concierge text-[#ea1d2c]"></i> Pedidos Recebidos
+            <span id="badgePendentes" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0 pendente(s)</span>
+          </h3>
+          <p class="text-xs text-gray-500 mt-0.5">
+            Ao clicar em <strong>Aceitar Pedido</strong>, ele entra no relatório de vendas e abre o WhatsApp para avisar o cliente.
+          </p>
+        </div>
+
+        <button onclick="limparPedidos24Horas()"
+          class="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-extrabold transition flex items-center gap-1.5 shrink-0">
+          <i class="fa-solid fa-broom"></i> Limpar pedidos +24h
+        </button>
+      </div>
+
+      <div id="listaPedidosLoja" class="space-y-3">
+        <p class="text-xs text-gray-400">Aguardando pedidos...</p>
+      </div>
+    </div>
+
     <!-- LINK EXCLUSIVO DA LOJA -->
-    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 mb-6">
+    <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
         <div>
           <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
@@ -202,6 +246,7 @@
     let lojaId = localStorage.getItem('assemco_loja_id') || null;
     let lojaDados = null;
     let ruasBaseColombo = {};
+    let pedidosLojaMap = {};
 
     db.ref('ruas_colombo').on('value', (snap) => {
       ruasBaseColombo = snap.val() || {};
@@ -268,6 +313,13 @@
       return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
+    function formatHoraData(ts) {
+      if (!ts) return '-';
+      const d = new Date(Number(ts));
+      if (isNaN(d.getTime())) return '-';
+      return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
     function comprimirImagem(file, maxW = 400) {
       return new Promise((resolve) => {
         if (!file) return resolve('');
@@ -323,6 +375,215 @@
         if (!lojaDados) return sairLoja();
         renderPainel();
       });
+
+      db.ref('pedidos_loja/' + id).on('value', (snap) => {
+        pedidosLojaMap = snap.val() || {};
+        renderPedidosLoja();
+      });
+    }
+
+    function renderPedidosLoja() {
+      const container = document.getElementById('listaPedidosLoja');
+      const badge = document.getElementById('badgePendentes');
+      if (!container || !badge) return;
+
+      const lista = Object.entries(pedidosLojaMap)
+        .map(([pid, p]) => ({ id: pid, ...p }))
+        .sort((a, b) => Number(b.criadoEm || 0) - Number(a.criadoEm || 0));
+
+      const pendentesQtd = lista.filter(p => p.status !== 'aceito').length;
+      badge.textContent = `${pendentesQtd} pendente(s)`;
+
+      if (!lista.length) {
+        container.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">Nenhum pedido na fila no momento.</p>`;
+        return;
+      }
+
+      container.innerHTML = lista.map(p => {
+        const aceito = p.status === 'aceito';
+        const itensHtml = Array.isArray(p.itens) && p.itens.length
+          ? p.itens.map(it => `
+              <div class="text-xs text-gray-800">
+                <span class="font-extrabold">${it.qtd}x ${it.nome}</span> — ${formatBRL(Number(it.preco || 0) * Number(it.qtd || 1))}
+                ${it.detalhes ? `<div class="text-[11px] text-gray-500 pl-3">${it.detalhes}</div>` : ''}
+              </div>`).join('')
+          : `<div class="text-xs text-gray-700">${p.resumo || 'Itens do pedido'}</div>`;
+
+        return `
+          <div class="rounded-xl border p-4 space-y-3 ${aceito ? 'bg-emerald-50/40 border-emerald-200' : 'bg-amber-50/40 border-amber-200'}">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-black/5 pb-2.5">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-extrabold text-sm text-gray-900">${p.clienteNome || 'Associado'}</span>
+                  <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-gray-900 text-white">Cód: ${p.codigoAssemco || '-'}</span>
+                  <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${aceito ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                    ${aceito ? '✔ Pedido Aceito' : '⏳ Pendente'}
+                  </span>
+                </div>
+                <p class="text-xs text-gray-600 mt-1">
+                  <i class="fa-regular fa-clock mr-1"></i> ${formatHoraData(p.criadoEm)} •
+                  <i class="fa-brands fa-whatsapp text-emerald-600 ml-1 mr-0.5"></i> ${p.clienteWhatsapp || '-'} •
+                  <span class="font-semibold">${p.pagamento || '-'}</span>
+                </p>
+              </div>
+              <div class="text-left sm:text-right">
+                <span class="text-xs text-gray-500 block">Total do Pedido</span>
+                <span class="text-base font-extrabold text-gray-900">${formatBRL(p.total)}</span>
+              </div>
+            </div>
+
+            <div class="text-xs text-gray-700">
+              <span class="font-bold">Endereço:</span> ${p.enderecoCompleto || '-'} ${p.bairro ? `(${p.bairro})` : ''}
+            </div>
+
+            <div class="bg-white rounded-lg p-3 border border-gray-100 space-y-1.5">
+              ${itensHtml}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button onclick="imprimirComanda('${p.id}')"
+                class="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-extrabold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-print"></i> Imprimir
+              </button>
+
+              ${!aceito ? `
+                <button onclick="aceitarPedido('${p.id}')"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-check-circle"></i> Aceitar Pedido
+                </button>
+              ` : `
+                <button onclick="enviarMensagemClienteAceito('${p.id}')"
+                  class="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold transition flex items-center gap-1.5">
+                  <i class="fa-brands fa-whatsapp"></i> Avisar Cliente no WhatsApp
+                </button>
+              `}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function montarUrlWhatsAppClienteAceito(pedido) {
+      const foneLimpo = String(pedido.clienteWhatsapp || '').replace(/\D/g, '');
+      if (!foneLimpo) return null;
+      const foneFinal = foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`;
+      const nomeLoja = (lojaDados && lojaDados.nome) || pedido.lojaNome || 'Restaurante';
+      const texto = `Olá *${pedido.clienteNome || 'cliente'}*! Seu pedido na *${nomeLoja}* foi aceito e já está sendo preparado.`;
+      return `https://api.whatsapp.com/send?phone=${foneFinal}&text=${encodeURIComponent(texto)}`;
+    }
+
+    function enviarMensagemClienteAceito(pid) {
+      const pedido = pedidosLojaMap[pid];
+      if (!pedido) return;
+      const url = montarUrlWhatsAppClienteAceito(pedido);
+      if (!url) return alert('Telefone do cliente não informado neste pedido.');
+      const novaJanela = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!novaJanela || novaJanela.closed || typeof novaJanela.closed === 'undefined') {
+        window.location.href = url;
+      }
+    }
+
+    async function aceitarPedido(pid) {
+      const pedido = pedidosLojaMap[pid];
+      if (!pedido) return;
+
+      const pedidoRef = db.ref(`pedidos_loja/${lojaId}/${pid}`);
+      const snap = await pedidoRef.once('value');
+      const atual = snap.val();
+      if (!atual) return;
+
+      const subtotal = Number(atual.subtotal || 0);
+      const taxa = Number(atual.taxa || 0);
+      const total = Number(atual.total || (subtotal + taxa));
+      const nomeLoja = (lojaDados && lojaDados.nome) || atual.lojaNome || 'Restaurante';
+      const dataVenda = atual.data || new Date().toISOString().slice(0, 10);
+
+      if (!atual.lancadoEmVendas) {
+        await db.ref('vendas_assemco').push({
+          pedidoId: pid,
+          restauranteId: lojaId,
+          restauranteNome: nomeLoja,
+          data: dataVenda,
+          cliente: `${atual.codigoAssemco ? atual.codigoAssemco + ' - ' : ''}${atual.clienteNome || 'Associado'}`,
+          subtotal,
+          taxa,
+          total,
+          resumo: atual.resumo || '',
+          pagamento: atual.pagamento || 'Convênio ASSEMCO',
+          criadoEm: Date.now()
+        });
+      }
+
+      await pedidoRef.update({
+        status: 'aceito',
+        aceitoEm: Date.now(),
+        lancadoEmVendas: true
+      });
+
+      const urlCliente = montarUrlWhatsAppClienteAceito(atual);
+      if (urlCliente) {
+        const novaJanela = window.open(urlCliente, '_blank', 'noopener,noreferrer');
+        if (!novaJanela || novaJanela.closed || typeof novaJanela.closed === 'undefined') {
+          window.location.href = urlCliente;
+        }
+      }
+    }
+
+    function imprimirComanda(pid) {
+      const p = pedidosLojaMap[pid];
+      if (!p) return;
+      const nomeLoja = (lojaDados && lojaDados.nome) || p.lojaNome || 'ASSEMCO Delivery';
+      const itensTexto = Array.isArray(p.itens) && p.itens.length
+        ? p.itens.map(it => `
+            <div style="margin-bottom:6px;">
+              <strong>${it.qtd}x ${it.nome}</strong> - ${formatBRL(Number(it.preco || 0) * Number(it.qtd || 1))}
+              ${it.detalhes ? `<div style="font-size:11px;">${it.detalhes}</div>` : ''}
+            </div>`).join('')
+        : `<div>${p.resumo || ''}</div>`;
+
+      document.getElementById('areaComandaImpressao').innerHTML = `
+        <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:8px;margin-bottom:8px;">
+          <strong style="font-size:14px;">${nomeLoja}</strong><br/>
+          <span>${formatHoraData(p.criadoEm)}</span>
+        </div>
+        <div style="margin-bottom:8px;">
+          <div><strong>Cliente:</strong> ${p.clienteNome || '-'}</div>
+          <div><strong>Cód. ASSEMCO:</strong> ${p.codigoAssemco || '-'}</div>
+          <div><strong>WhatsApp:</strong> ${p.clienteWhatsapp || '-'}</div>
+          <div><strong>Endereço:</strong> ${p.enderecoCompleto || '-'}</div>
+          <div><strong>Pagamento:</strong> ${p.pagamento || '-'}</div>
+        </div>
+        <div style="border-top:1px dashed #000;border-bottom:1px dashed #000;padding:8px 0;margin-bottom:8px;">
+          ${itensTexto}
+        </div>
+        <div>
+          <div>Subtotal: ${formatBRL(p.subtotal)}</div>
+          <div>Taxa Entrega: ${formatBRL(p.taxa)}</div>
+          <div style="font-size:14px;margin-top:4px;"><strong>TOTAL: ${formatBRL(p.total)}</strong></div>
+        </div>
+      `;
+
+      window.print();
+    }
+
+    async function limparPedidos24Horas() {
+      const limite24h = Date.now() - (24 * 60 * 60 * 1000);
+      const antigos = Object.entries(pedidosLojaMap).filter(([, p]) =>
+        p.status === 'aceito' && Number(p.criadoEm || 0) <= limite24h
+      );
+
+      if (!antigos.length) {
+        return alert('Não há pedidos aceitos com mais de 24 horas para limpar.');
+      }
+
+      if (!confirm(`Remover ${antigos.length} pedido(s) aceito(s) há mais de 24 horas deste painel? (O relatório de vendas não é apagado.)`)) {
+        return;
+      }
+
+      const updates = {};
+      antigos.forEach(([pid]) => {
+        updates[pid] = null;
+      });
+      await db.ref(`pedidos_loja/${lojaId}`).update(updates);
     }
 
     function obterRuasAtivasBairro(bairroObj) {
