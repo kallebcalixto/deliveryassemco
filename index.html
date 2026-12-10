@@ -29,7 +29,7 @@
       </div>
       <h3 class="text-xl font-extrabold text-gray-900">Seu pedido foi enviado!</h3>
       <p class="text-sm text-gray-600 mt-2">
-        O pedido foi encaminhado para o WhatsApp do restaurante. Voltando para a tela normal em instantes...
+        O pedido foi registrado e encaminhado para o WhatsApp do restaurante. Voltando para a tela normal em instantes...
       </p>
       <div class="mt-4 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
         <div id="barraProgressoEnvio" class="h-full bg-emerald-500 transition-all duration-1000 w-full"></div>
@@ -883,7 +883,7 @@
       document.getElementById('chkTotal').textContent = formatBRL(subtotal + (taxa || 0));
     }
 
-    function enviarPedidoWhatsApp() {
+    async function enviarPedidoWhatsApp() {
       const loja = lojasMap[lojaAtualId];
       if (!loja || !loja.aberto) return alert('Este restaurante acabou de fechar.');
 
@@ -933,6 +933,48 @@
       const subtotal = carrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
       const total = subtotal + taxa;
 
+      const foneLimpo = String(loja.whatsapp || '').replace(/\D/g, '');
+      if (!foneLimpo) {
+        return alert('WhatsApp do restaurante não configurado.');
+      }
+
+      const agora = new Date();
+      const dataISO = agora.toISOString().slice(0, 10);
+      const resumoCurto = carrinho.map(i => `${i.qtd}x ${i.nome}${i.detalhes ? ` (${i.detalhes})` : ''}`).join(' | ');
+      const codValidado = associado.codigo || codAssemco;
+
+      try {
+        await db.ref(`pedidos_loja/${lojaAtualId}`).push({
+          lojaId: lojaAtualId,
+          lojaNome: loja.nome || '',
+          codigoAssemco: codValidado,
+          nomeAssociado: associado.nome || '',
+          clienteNome: nome,
+          clienteWhatsapp: whatsapp,
+          bairro: bairroNome,
+          rua: ruaEscolhida,
+          complemento,
+          enderecoCompleto,
+          pagamento,
+          itens: carrinho.map(i => ({
+            nome: i.nome,
+            detalhes: i.detalhes || '',
+            preco: Number(i.preco || 0),
+            qtd: Number(i.qtd || 1)
+          })),
+          resumo: resumoCurto,
+          subtotal,
+          taxa,
+          total,
+          data: dataISO,
+          criadoEm: Date.now(),
+          status: 'pendente',
+          lancadoEmVendas: false
+        });
+      } catch (err) {
+        console.error('Erro ao gravar pedido no Firebase:', err);
+      }
+
       const linhasItens = carrinho.map(i =>
         `• *${i.qtd}x ${i.nome}* - ${formatBRL(i.preco * i.qtd)}${i.detalhes ? `\n   _${i.detalhes}_` : ''}`
       ).join('\n');
@@ -940,7 +982,7 @@
       const mensagem =
 `🍱 *NOVO PEDIDO - ASSEMCO DELIVERY*
 🏪 *Restaurante:* ${loja.nome}
-🪪 *Código Associado ASSEMCO:* ${associado.codigo || codAssemco} (VALIDADO)${associado.nome ? `\n📋 *Cadastro ASSEMCO:* ${associado.nome}` : ''}
+🪪 *Código Associado ASSEMCO:* ${codValidado} (VALIDADO)${associado.nome ? `\n📋 *Cadastro ASSEMCO:* ${associado.nome}` : ''}
 ----------------------------------
 👤 *Cliente:* ${nome}
 📱 *WhatsApp:* ${whatsapp}
@@ -954,11 +996,6 @@ ${linhasItens}
 🛵 *Taxa de Entrega (${bairroNome}):* ${formatBRL(taxa)}
 💰 *TOTAL:* *${formatBRL(total)}*
 💳 *Pagamento:* ${pagamento}`;
-
-      const foneLimpo = String(loja.whatsapp || '').replace(/\D/g, '');
-      if (!foneLimpo) {
-        return alert('WhatsApp do restaurante não configurado.');
-      }
 
       const foneFinal = foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`;
       const url = `https://api.whatsapp.com/send?phone=${foneFinal}&text=${encodeURIComponent(mensagem)}`;
