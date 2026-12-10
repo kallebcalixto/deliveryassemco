@@ -293,6 +293,16 @@
       iniciarMaster();
     }
 
+    function exigirSenhaAdminAssemco(acao) {
+      const digitada = prompt(`Ação protegida (${acao}). Digite a senha do Admin ASSEMCO:`);
+      if (digitada === null) return false;
+      if (digitada !== SENHA_MASTER) {
+        alert('Senha do Admin ASSEMCO incorreta. Alteração bloqueada.');
+        return false;
+      }
+      return true;
+    }
+
     function entrarMaster() {
       const senha = document.getElementById('masterPassInput').value;
       if (senha !== SENHA_MASTER) return alert('Senha master incorreta.');
@@ -345,7 +355,7 @@
                 class="px-3 py-2 rounded-lg text-xs font-bold ${l.ativo !== false ? 'bg-amber-100 text-amber-800' : 'bg-emerald-600 text-white'}">
                 ${l.ativo !== false ? 'Suspender' : 'Reativar'}
               </button>
-              <button onclick="excluirRestaurante('${id}', '${l.nome}')"
+              <button onclick="excluirRestaurante('${id}', '${String(l.nome || '').replace(/'/g, "\\'")}')"
                 class="px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold">
                 Excluir
               </button>
@@ -380,10 +390,13 @@
       if (!rawCod) return alert('Informe o número ou código do associado.');
 
       const chave = normalizarChaveCodigo(rawCod);
+      const jaExiste = Boolean(codigosCache[chave]);
+      if (jaExiste && !exigirSenhaAdminAssemco('alterar cadastro existente de associado')) return;
+
       await db.ref(`associados/${chave}`).set({
         codigo: rawCod.trim(),
-        nome: nome || '',
-        ativo: true
+        nome: nome || (jaExiste ? (codigosCache[chave].nome || '') : ''),
+        ativo: jaExiste ? (codigosCache[chave].ativo !== false) : true
       });
 
       document.getElementById('codIndividualNumero').value = '';
@@ -395,6 +408,9 @@
       const partes = texto.split(/[\n,;\t]+/).map(s => s.trim()).filter(Boolean);
       if (partes.length === 0) return alert('Cole pelo menos um código na caixa de texto.');
 
+      const temExistente = partes.some(cod => Boolean(codigosCache[normalizarChaveCodigo(cod)]));
+      if (temExistente && !exigirSenhaAdminAssemco('sobrescrever cadastros existentes de associados')) return;
+
       const updates = {};
       let adicionados = 0;
       partes.forEach(cod => {
@@ -403,7 +419,7 @@
           updates[`associados/${chave}`] = {
             codigo: cod,
             nome: (codigosCache[chave] && codigosCache[chave].nome) || '',
-            ativo: true
+            ativo: (codigosCache[chave] && codigosCache[chave].ativo !== undefined) ? codigosCache[chave].ativo : true
           };
           adicionados++;
         }
@@ -415,10 +431,12 @@
     }
 
     function alternarCodigoAssociado(chave, atual) {
+      if (!exigirSenhaAdminAssemco(atual ? 'bloquear associado' : 'ativar associado')) return;
       db.ref(`associados/${chave}/ativo`).set(!atual);
     }
 
     function excluirCodigoAssociado(chave, codigo) {
+      if (!exigirSenhaAdminAssemco(`excluir cadastro do associado "${codigo}"`)) return;
       if (confirm(`Remover o código "${codigo}" da lista de associados?`)) {
         db.ref(`associados/${chave}`).remove();
       }
@@ -443,6 +461,7 @@
 
       container.innerHTML = filtrados.map(([chave, item]) => {
         const ativo = item.ativo !== false;
+        const codSeguro = String(item.codigo || chave).replace(/'/g, "\\'");
         return `
           <div class="flex items-center justify-between gap-2 bg-gray-50 px-3.5 py-2.5 rounded-xl border text-xs">
             <div>
@@ -456,7 +475,7 @@
               <button onclick="alternarCodigoAssociado('${chave}', ${ativo})" class="font-bold text-gray-700 hover:underline">
                 ${ativo ? 'Bloquear' : 'Ativar'}
               </button>
-              <button onclick="excluirCodigoAssociado('${chave}', '${item.codigo || chave}')" class="font-bold text-red-600 hover:underline">
+              <button onclick="excluirCodigoAssociado('${chave}', '${codSeguro}')" class="font-bold text-red-600 hover:underline">
                 Excluir
               </button>
             </div>
@@ -470,6 +489,8 @@
       if (!rua || !bairro) return alert('Informe o nome da rua e o bairro de Colombo.');
 
       const chave = chaveRuaBairro(rua, bairro);
+      if (ruasColomboCache[chave] && !exigirSenhaAdminAssemco('alterar rua já cadastrada de Colombo')) return;
+
       await db.ref(`ruas_colombo/${chave}`).set({
         rua,
         bairro,
@@ -486,6 +507,7 @@
 
       const updates = {};
       let salvos = 0;
+      let temExistente = false;
 
       linhas.forEach(linha => {
         let rua = '';
@@ -502,6 +524,7 @@
 
         if (rua && bairro) {
           const chave = chaveRuaBairro(rua, bairro);
+          if (ruasColomboCache[chave]) temExistente = true;
           updates[`ruas_colombo/${chave}`] = {
             rua,
             bairro,
@@ -515,12 +538,15 @@
         return alert('Nenhuma linha válida encontrada. Use o formato: Rua das Flores | Maracanã');
       }
 
+      if (temExistente && !exigirSenhaAdminAssemco('sobrescrever ruas já cadastradas de Colombo')) return;
+
       await db.ref().update(updates);
       document.getElementById('ruasLoteTextarea').value = '';
       alert(`${salvos} rua(s) de Colombo salva(s) no banco da ASSEMCO!`);
     }
 
     function excluirRuaColombo(chave, rua) {
+      if (!exigirSenhaAdminAssemco(`excluir rua "${rua}" de Colombo`)) return;
       if (confirm(`Remover a rua "${rua}" da base de Colombo?`)) {
         db.ref(`ruas_colombo/${chave}`).remove();
       }
@@ -549,19 +575,24 @@
         return;
       }
 
-      container.innerHTML = filtradas.map(([chave, item]) => `
-        <div class="flex items-center justify-between gap-2 bg-gray-50 px-3.5 py-2.5 rounded-xl border text-xs">
-          <div>
-            <span class="font-extrabold text-gray-900">${item.rua}</span>
-            <span class="ml-2 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold">${item.bairro}</span>
-          </div>
-          <button onclick="excluirRuaColombo('${chave}', '${item.rua}')" class="font-bold text-red-600 hover:underline shrink-0">
-            Excluir
-          </button>
-        </div>`).join('');
+      container.innerHTML = filtradas.map(([chave, item]) => {
+        const ruaSegura = String(item.rua || '').replace(/'/g, "\\'");
+        return `
+          <div class="flex items-center justify-between gap-2 bg-gray-50 px-3.5 py-2.5 rounded-xl border text-xs">
+            <div>
+              <span class="font-extrabold text-gray-900">${item.rua}</span>
+              <span class="ml-2 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold">${item.bairro}</span>
+            </div>
+            <button onclick="excluirRuaColombo('${chave}', '${ruaSegura}')" class="font-bold text-red-600 hover:underline shrink-0">
+              Excluir
+            </button>
+          </div>`;
+      }).join('');
     }
 
     function abrirModalEditar(id) {
+      if (!exigirSenhaAdminAssemco('editar dados ou senha do lojista')) return;
+
       const l = lojasCache[id];
       if (!l) return;
 
@@ -583,6 +614,8 @@
     }
 
     async function salvarEdicaoRestaurante() {
+      if (!exigirSenhaAdminAssemco('salvar alterações do lojista')) return;
+
       const id = document.getElementById('editLojaId').value;
       const atual = lojasCache[id];
       if (!id || !atual) return;
@@ -686,10 +719,12 @@
     }
 
     function alternarAtivo(id, atual) {
+      if (!exigirSenhaAdminAssemco(atual ? 'suspender/bloquear lojista' : 'reativar lojista')) return;
       db.ref(`restaurantes/${id}/ativo`).set(!atual);
     }
 
     function excluirRestaurante(id, nome) {
+      if (!exigirSenhaAdminAssemco(`excluir restaurante "${nome}"`)) return;
       if (confirm(`Tem certeza que deseja excluir o restaurante "${nome}"?`)) {
         db.ref(`restaurantes/${id}`).remove();
       }
