@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Geral ASSEMCO | Gestão de Restaurantes, Associados e Ruas</title>
+  <title>Admin Geral ASSEMCO | Gestão, Relatórios 30d e Notas Fiscais</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -22,7 +22,7 @@
         <i class="fa-solid fa-shield-halved"></i>
       </div>
       <h1 class="text-2xl font-extrabold text-gray-900">Administração ASSEMCO</h1>
-      <p class="text-sm text-gray-500 mt-1 mb-6">Acesso restrito à diretoria para credenciar restaurantes, códigos de associados e ruas de Colombo.</p>
+      <p class="text-sm text-gray-500 mt-1 mb-6">Acesso restrito para credenciar restaurantes, códigos de associados, ruas de Colombo, relatórios 30d e NFs em PDF.</p>
 
       <input id="masterPassInput" type="password" placeholder="Digite a Senha Master ASSEMCO"
         class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm mb-4 focus:outline-none focus:border-gray-900" />
@@ -33,20 +33,54 @@
   </div>
 
   <!-- PAINEL MASTER -->
-  <div id="masterPainel" class="hidden max-w-5xl mx-auto px-4 pt-6 space-y-8">
+  <div id="masterPainel" class="hidden max-w-6xl mx-auto px-4 pt-6 space-y-8">
     <div class="bg-gray-900 text-white rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <span class="text-xs uppercase tracking-wider text-red-400 font-bold">ASSEMCO Colombo - PR</span>
-        <h2 class="text-2xl font-extrabold">Central ASSEMCO • Restaurantes, Associados e Ruas</h2>
+        <h2 class="text-2xl font-extrabold">Central ASSEMCO • Restaurantes, Associados, Ruas e Arquivos</h2>
       </div>
       <button onclick="sairMaster()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">
         Sair do Admin
       </button>
     </div>
 
+    <!-- SEÇÃO 0: RELATÓRIOS MENSAIS (30 DIAS) E NOTAS FISCAIS EM PDF RECEBIDAS -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- RELATÓRIOS MENSAIS DE ASSOCIADOS -->
+      <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div>
+            <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+              <i class="fa-solid fa-file-lines text-indigo-700"></i> Relatórios Mensais (30d - Associados)
+            </h3>
+            <p class="text-xs text-gray-500 mt-0.5">Enviados pelas lojas ao clicar no botão de 30 dias.</p>
+          </div>
+          <span id="contadorRelatorios30d" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800">0</span>
+        </div>
+        <div id="listaRelatoriosMensaisAssemco" class="space-y-3 max-h-80 overflow-y-auto pr-1">
+          <p class="text-xs text-gray-400 py-4 text-center">Nenhum relatório mensal recebido ainda.</p>
+        </div>
+      </div>
+
+      <!-- NOTAS FISCAIS EM PDF ENVIADAS PELAS LOJAS -->
+      <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div>
+            <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+              <i class="fa-solid fa-file-pdf text-[#ea1d2c]"></i> Notas Fiscais (PDF) Recebidas das Lojas
+            </h3>
+            <p class="text-xs text-gray-500 mt-0.5">Baixe diretamente os PDFs enviados pelos lojistas.</p>
+          </div>
+          <span id="contadorNotasPdf" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-red-50 text-[#ea1d2c]">0</span>
+        </div>
+        <div id="listaNotasFiscaisAssemco" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+          <p class="text-xs text-gray-400 py-4 text-center">Nenhuma Nota Fiscal em PDF recebida ainda.</p>
+        </div>
+      </div>
+    </div>
+
     <!-- SEÇÃO 1: RESTAURANTES -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- FORMULÁRIO CADASTRAR NOVO RESTAURANTE -->
       <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-3.5 h-fit">
         <h3 class="font-extrabold text-base text-gray-900">
           <i class="fa-solid fa-plus-circle text-[#ea1d2c] mr-1"></i> Cadastrar Novo Restaurante
@@ -93,7 +127,6 @@
         </button>
       </div>
 
-      <!-- LISTA DE RESTAURANTES CREDENCIADOS -->
       <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-xs border border-gray-100">
         <h3 class="font-extrabold text-base text-gray-900 mb-4">Restaurantes Cadastrados na Plataforma</h3>
         <div id="listaRestaurantesMaster" class="space-y-3"></div>
@@ -113,7 +146,6 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Importar em lote ou cadastrar individual -->
         <div class="space-y-4">
           <div class="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-3">
             <label class="block text-xs font-extrabold uppercase text-gray-700">Adicionar Código Individual</label>
@@ -130,8 +162,7 @@
             <label class="block text-xs font-extrabold uppercase text-[#ea1d2c]">
               Carregar Vários Códigos de Uma Vez (Planilha / Lista)
             </label>
-            <p class="text-xs text-gray-600">Cole os códigos separados por linha, vírgula ou ponto e vírgula (ex: <code class="bg-white px-1.5 py-0.5 rounded border">1001, 1002, 1003</code> ou um por linha).</p>
-            <textarea id="codigosLoteTextarea" rows="5" placeholder="1001&#10;1002&#10;1003"
+            <textarea id="codigosLoteTextarea" rows="4" placeholder="1001&#10;1002&#10;1003"
               class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-white text-sm font-mono"></textarea>
             <button onclick="importarCodigosEmLote()" class="w-full py-3 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white text-xs font-extrabold transition">
               <i class="fa-solid fa-file-import mr-1"></i> Carregar Todos os Códigos no Banco
@@ -139,7 +170,6 @@
           </div>
         </div>
 
-        <!-- Lista de códigos cadastrados -->
         <div class="space-y-3">
           <input id="buscaCodigoInput" type="text" oninput="renderCodigosAssociados()" placeholder="Buscar código ou nome do associado..."
             class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm" />
@@ -155,13 +185,12 @@
           <h3 class="font-extrabold text-lg text-gray-900 flex items-center gap-2">
             <i class="fa-solid fa-map-location-dot text-[#ea1d2c]"></i> Base Oficial de Ruas e Bairros de Colombo
           </h3>
-          <p class="text-xs text-gray-500 mt-0.5">Cadastre as ruas de Colombo vinculadas ao bairro correspondente. O lojista puxará essas ruas no painel dele.</p>
+          <p class="text-xs text-gray-500 mt-0.5">Cadastre as ruas de Colombo vinculadas ao bairro correspondente.</p>
         </div>
         <span id="contadorRuasColombo" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">0 rua(s)</span>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Cadastro individual e em lote -->
         <div class="space-y-4">
           <div class="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-3">
             <label class="block text-xs font-extrabold uppercase text-gray-700">Adicionar Rua + Bairro Individual</label>
@@ -178,11 +207,7 @@
             <label class="block text-xs font-extrabold uppercase text-blue-900">
               Carregar Várias Ruas + Bairros de Uma Vez (Lote)
             </label>
-            <p class="text-xs text-gray-600">
-              Uma rua por linha usando <code class="bg-white px-1.5 py-0.5 rounded border">|</code> ou <code class="bg-white px-1.5 py-0.5 rounded border">;</code> ou <code class="bg-white px-1.5 py-0.5 rounded border"> - </code> entre a Rua e o Bairro.<br/>
-              Ex.: <code class="bg-white px-1.5 py-0.5 rounded border">Rua das Flores | Maracanã</code>
-            </p>
-            <textarea id="ruasLoteTextarea" rows="5" placeholder="Rua das Flores | Maracanã&#10;Rua XV de Novembro | Centro&#10;Rua São Dimas | São Dimas"
+            <textarea id="ruasLoteTextarea" rows="4" placeholder="Rua das Flores | Maracanã&#10;Rua XV de Novembro | Centro"
               class="w-full px-3.5 py-2.5 rounded-xl border border-blue-200 bg-white text-sm font-mono"></textarea>
             <button onclick="importarRuasEmLote()" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold transition">
               <i class="fa-solid fa-layer-group mr-1"></i> Carregar Todas as Ruas no Banco
@@ -190,7 +215,6 @@
           </div>
         </div>
 
-        <!-- Lista filtrável de ruas e bairros -->
         <div class="space-y-3">
           <input id="buscaRuaColomboInput" type="text" oninput="renderRuasColombo()" placeholder="Buscar rua ou bairro de Colombo..."
             class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm" />
@@ -288,9 +312,22 @@
     let lojasCache = {};
     let codigosCache = {};
     let ruasColomboCache = {};
+    let relatoriosMensaisCache = {};
+    let notasFiscaisCache = {};
 
     if (sessionStorage.getItem('assemco_master_ok') === '1') {
       iniciarMaster();
+    }
+
+    function formatBRL(v) {
+      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatDataHora(ts) {
+      if (!ts) return '-';
+      const d = new Date(Number(ts));
+      if (isNaN(d.getTime())) return '-';
+      return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
     }
 
     function exigirSenhaAdminAssemco(acao) {
@@ -318,6 +355,16 @@
     function iniciarMaster() {
       document.getElementById('masterLogin').classList.add('hidden');
       document.getElementById('masterPainel').classList.remove('hidden');
+
+      db.ref('relatorios_mensais_assemco').on('value', (snap) => {
+        relatoriosMensaisCache = snap.val() || {};
+        renderRelatoriosMensaisAssemco();
+      });
+
+      db.ref('notas_fiscais_assemco').on('value', (snap) => {
+        notasFiscaisCache = snap.val() || {};
+        renderNotasFiscaisAssemco();
+      });
 
       db.ref('restaurantes').on('value', (snap) => {
         const dados = snap.val() || {};
@@ -372,6 +419,83 @@
         ruasColomboCache = snap.val() || {};
         renderRuasColombo();
       });
+    }
+
+    function renderRelatoriosMensaisAssemco() {
+      const container = document.getElementById('listaRelatoriosMensaisAssemco');
+      const badge = document.getElementById('contadorRelatorios30d');
+      const itens = [];
+
+      Object.entries(relatoriosMensaisCache).forEach(([rid, ciclos]) => {
+        if (!ciclos || typeof ciclos !== 'object') return;
+        Object.entries(ciclos).forEach(([cicloKey, rel]) => {
+          itens.push({ rid, cicloKey, ...rel });
+        });
+      });
+
+      itens.sort((a, b) => Number(b.enviadoEm || 0) - Number(a.enviadoEm || 0));
+      badge.textContent = `${itens.length}`;
+
+      if (!itens.length) {
+        container.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">Nenhum relatório mensal recebido ainda.</p>`;
+        return;
+      }
+
+      container.innerHTML = itens.map(r => `
+        <div class="border border-indigo-100 bg-indigo-50/40 rounded-xl p-3.5 text-xs space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-gray-900 text-sm">${r.restauranteNome || r.restauranteId}</span>
+            <span class="px-2 py-0.5 rounded-full bg-indigo-900 text-white font-bold text-[11px]">Ciclo ${r.ciclo30Dias || '-'}</span>
+          </div>
+          <div class="text-gray-600">
+            Pedidos Associados: <b>${r.qtdPedidosAssociados || 0}</b> • Total Bruto: <b>${formatBRL(r.totalBrutoPedidos)}</b>
+          </div>
+          <div class="text-gray-700">
+            Tarifa Loja (R$0,05/ped): <b>${formatBRL(r.taxaLojaCobrada)}</b> • Lucro Total (R$0,10/ped): <b class="text-emerald-700">${formatBRL(r.lucroPlataformaTotal)}</b>
+          </div>
+          <div class="text-[11px] text-gray-400">Enviado em: ${formatDataHora(r.enviadoEm)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderNotasFiscaisAssemco() {
+      const container = document.getElementById('listaNotasFiscaisAssemco');
+      const badge = document.getElementById('contadorNotasPdf');
+      const notas = [];
+
+      Object.entries(notasFiscaisCache).forEach(([rid, porLoja]) => {
+        if (!porLoja || typeof porLoja !== 'object') return;
+        Object.entries(porLoja).forEach(([nid, nf]) => {
+          notas.push({ rid, nid, ...nf });
+        });
+      });
+
+      notas.sort((a, b) => Number(b.enviadoEm || 0) - Number(a.enviadoEm || 0));
+      badge.textContent = `${notas.length}`;
+
+      if (!notas.length) {
+        container.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">Nenhuma Nota Fiscal em PDF recebida ainda.</p>`;
+        return;
+      }
+
+      container.innerHTML = notas.map(nf => {
+        const nomeArquivo = nf.nomeArquivo || `nf_${nf.restauranteId || 'loja'}.pdf`;
+        return `
+          <div class="border border-gray-200 bg-gray-50 rounded-xl p-3 flex items-center justify-between gap-3 text-xs">
+            <div class="min-w-0">
+              <div class="font-extrabold text-gray-900 truncate">${nf.restauranteNome || nf.rid}</div>
+              <div class="text-gray-600 truncate"><i class="fa-solid fa-file-pdf text-red-600 mr-1"></i> ${nf.referencia || nomeArquivo}</div>
+              <div class="text-[11px] text-gray-400">Recebida em: ${formatDataHora(nf.enviadoEm)}</div>
+            </div>
+            ${nf.pdfBase64 ? `
+              <a href="${nf.pdfBase64}" download="${nomeArquivo}"
+                class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-black text-white font-extrabold shrink-0 flex items-center gap-1.5">
+                <i class="fa-solid fa-download"></i> Baixar PDF
+              </a>
+            ` : '<span class="text-red-500 font-bold shrink-0">Sem arquivo</span>'}
+          </div>
+        `;
+      }).join('');
     }
 
     function normalizarChaveCodigo(codigo) {
@@ -697,6 +821,7 @@
         logo,
         ativo: true,
         aberto: false,
+        criadoEm: Date.now(),
         cardapio: {
           tamanhos: {
             p: { nome: 'Marmitex Pequena (P)', preco: 18.00 },
@@ -715,7 +840,7 @@
       document.getElementById('cadUsuario').value = '';
       document.getElementById('cadSenha').value = '';
       document.getElementById('cadLogoFile').value = '';
-      alert('Restaurante cadastrado com sucesso! Passe o login e senha para o lojista acessar o loja.html.');
+      alert('Restaurante cadastrado com sucesso! Passe o login e senha para o lojista acessar o painel_loja.html.');
     }
 
     function alternarAtivo(id, atual) {
