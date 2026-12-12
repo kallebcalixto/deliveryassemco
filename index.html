@@ -153,7 +153,7 @@
         <!-- CARDÁPIO DO DIA VISÍVEL POR PADRÃO -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+            <h3 id="tituloBlocoCardapioHoje" class="font-extrabold text-base text-gray-900 flex items-center gap-2">
               <i class="fa-solid fa-bowl-rice ifood-red-text"></i> Cardápio de Hoje (Monte sua Marmitex)
             </h3>
             <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Atualizado hoje</span>
@@ -161,7 +161,7 @@
 
           <!-- Passo 0: Tipo de Marmita do Dia (quando houver tipos configurados para o dia da semana) -->
           <div id="boxTipoMarmitaDia" class="hidden mb-5">
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">1. Escolha o Tipo de Marmita de Hoje *</label>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">1. Escolha o Prato / Tipo de Marmita de Hoje *</label>
             <div id="opcoesTipoMarmita" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
           </div>
 
@@ -171,22 +171,28 @@
             <div id="opcoesTamanho" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
           </div>
 
-          <!-- Passo 2: Carnes -->
-          <div class="mb-5">
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Carnes / Misturas</label>
-            <div id="opcoesCarnes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          <!-- Guarnições Específicas do Tipo do Dia -->
+          <div id="boxGuarnicoesTipoDia" class="hidden mb-5">
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Guarnições / Acompanhamentos do Prato</label>
+            <div id="opcoesGuarnicoesTipo" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
 
-          <!-- Passo 3: Acompanhamentos -->
-          <div class="mb-5">
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Acompanhamentos / Guarnições</label>
-            <div id="opcoesAcompanhamentos" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-          </div>
+          <!-- Cardápio Comum do Dia (Oculto quando há Tipo Especial do Dia ativo) -->
+          <div id="boxCardapioComumDia">
+            <div class="mb-5">
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Carnes / Misturas</label>
+              <div id="opcoesCarnes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
 
-          <!-- Passo 4: Saladas -->
-          <div class="mb-4">
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Saladas</label>
-            <div id="opcoesSaladas" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            <div class="mb-5">
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Acompanhamentos / Guarnições</label>
+              <div id="opcoesAcompanhamentos" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+
+            <div class="mb-4">
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Saladas</label>
+              <div id="opcoesSaladas" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
           </div>
 
           <!-- Observação da Marmita -->
@@ -600,14 +606,36 @@
         </label>`).join('');
     }
 
+    function renderGuarnicoesDoTipo(tipoObj) {
+      const boxGuarn = document.getElementById('boxGuarnicoesTipoDia');
+      const opcoesGuarn = document.getElementById('opcoesGuarnicoesTipo');
+      const lista = tipoObj && Array.isArray(tipoObj.guarnicoes)
+        ? tipoObj.guarnicoes.map(s => String(s).trim()).filter(Boolean)
+        : [];
+
+      if (!lista.length) {
+        boxGuarn.classList.add('hidden');
+        opcoesGuarn.innerHTML = '';
+        return;
+      }
+
+      boxGuarn.classList.remove('hidden');
+      opcoesGuarn.innerHTML = lista.map(g => `
+        <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
+          <input type="checkbox" name="marmitaGuarnTipo" value="${g}" checked class="accent-[#ea1d2c] w-4 h-4" />
+          <span class="font-medium text-gray-800">${g}</span>
+        </label>`).join('');
+    }
+
     function aoSelecionarTipoMarmita(idx) {
-      const tipo = tiposDoDiaAtuais[idx];
+      const tipo = tiposDoDiaAtuais[idx] || tiposDoDiaAtuais[0];
       const cardapio = (lojasMap[lojaAtualId] && lojasMap[lojaAtualId].cardapio) || {};
       const tamanhosPadrao = cardapio.tamanhos ? Object.values(cardapio.tamanhos) : [];
       const tamanhosUsar = (tipo && Array.isArray(tipo.tamanhos) && tipo.tamanhos.length)
         ? tipo.tamanhos
         : tamanhosPadrao;
       renderTamanhosDaSelecao(tamanhosUsar);
+      renderGuarnicoesDoTipo(tipo);
     }
 
     function renderDetalhesLoja(id) {
@@ -647,9 +675,13 @@
       const boxTipo = document.getElementById('boxTipoMarmitaDia');
       const opcoesTipo = document.getElementById('opcoesTipoMarmita');
       const labelTamanho = document.getElementById('labelPassoTamanho');
+      const boxComum = document.getElementById('boxCardapioComumDia');
+      const boxGuarnTipo = document.getElementById('boxGuarnicoesTipoDia');
 
       if (tiposDoDiaAtuais.length > 0) {
+        // Quando há tipo especial do dia (ex.: Feijoada no Sábado), esconde o cardápio comum geral
         boxTipo.classList.remove('hidden');
+        boxComum.classList.add('hidden');
         labelTamanho.textContent = '2. Escolha o Tamanho *';
         opcoesTipo.innerHTML = tiposDoDiaAtuais.map((tm, idx) => `
           <label class="cursor-pointer border rounded-xl p-3 flex items-center gap-2.5 hover:border-red-300 transition has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/50">
@@ -659,32 +691,34 @@
         aoSelecionarTipoMarmita(0);
       } else {
         boxTipo.classList.add('hidden');
+        boxGuarnTipo.classList.add('hidden');
+        boxComum.classList.remove('hidden');
         labelTamanho.textContent = '1. Escolha o Tamanho *';
         const tamanhosPadrao = cardapio.tamanhos ? Object.values(cardapio.tamanhos) : [];
         renderTamanhosDaSelecao(tamanhosPadrao);
+
+        const carnes = (cardapio.carnes || '').split('\n').map(s => s.trim()).filter(Boolean);
+        const acomp = (cardapio.acompanhamentos || '').split('\n').map(s => s.trim()).filter(Boolean);
+        const saladas = (cardapio.saladas || '').split('\n').map(s => s.trim()).filter(Boolean);
+
+        document.getElementById('opcoesCarnes').innerHTML = carnes.length ? carnes.map(c => `
+          <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
+            <input type="checkbox" name="marmitaCarne" value="${c}" class="accent-[#ea1d2c] w-4 h-4" />
+            <span class="font-medium text-gray-800">${c}</span>
+          </label>`).join('') : `<p class="text-xs text-gray-400">Sem opções cadastradas.</p>`;
+
+        document.getElementById('opcoesAcompanhamentos').innerHTML = acomp.length ? acomp.map(a => `
+          <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
+            <input type="checkbox" name="marmitaAcomp" value="${a}" checked class="accent-[#ea1d2c] w-4 h-4" />
+            <span class="font-medium text-gray-800">${a}</span>
+          </label>`).join('') : `<p class="text-xs text-gray-400">Sem acompanhamentos cadastrados.</p>`;
+
+        document.getElementById('opcoesSaladas').innerHTML = saladas.length ? saladas.map(s => `
+          <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
+            <input type="checkbox" name="marmitaSalada" value="${s}" class="accent-[#ea1d2c] w-4 h-4" />
+            <span class="font-medium text-gray-800">${s}</span>
+          </label>`).join('') : `<p class="text-xs text-gray-400">Sem saladas cadastradas.</p>`;
       }
-
-      const carnes = (cardapio.carnes || '').split('\n').map(s => s.trim()).filter(Boolean);
-      const acomp = (cardapio.acompanhamentos || '').split('\n').map(s => s.trim()).filter(Boolean);
-      const saladas = (cardapio.saladas || '').split('\n').map(s => s.trim()).filter(Boolean);
-
-      document.getElementById('opcoesCarnes').innerHTML = carnes.length ? carnes.map(c => `
-        <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
-          <input type="checkbox" name="marmitaCarne" value="${c}" class="accent-[#ea1d2c] w-4 h-4" />
-          <span class="font-medium text-gray-800">${c}</span>
-        </label>`).join('') : `<p class="text-xs text-gray-400">Sem opções cadastradas.</p>`;
-
-      document.getElementById('opcoesAcompanhamentos').innerHTML = acomp.length ? acomp.map(a => `
-        <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
-          <input type="checkbox" name="marmitaAcomp" value="${a}" checked class="accent-[#ea1d2c] w-4 h-4" />
-          <span class="font-medium text-gray-800">${a}</span>
-        </label>`).join('') : `<p class="text-xs text-gray-400">Sem acompanhamentos cadastrados.</p>`;
-
-      document.getElementById('opcoesSaladas').innerHTML = saladas.length ? saladas.map(s => `
-        <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
-          <input type="checkbox" name="marmitaSalada" value="${s}" class="accent-[#ea1d2c] w-4 h-4" />
-          <span class="font-medium text-gray-800">${s}</span>
-        </label>`).join('') : `<p class="text-xs text-gray-400">Sem saladas cadastradas.</p>`;
 
       const produtos = l.produtos ? Object.entries(l.produtos) : [];
       const prodContainer = document.getElementById('listaProdutosLoja');
@@ -715,24 +749,27 @@
       const tamInput = document.querySelector('input[name="marmitaTamanho"]:checked');
       if (!tamInput) return alert('Selecione o tamanho da marmitex.');
 
+      const obs = document.getElementById('marmitaObs').value.trim();
+      const detalhes = [];
       let nomeMarmita = `Marmitex (${tamInput.dataset.nome})`;
+
       if (tiposDoDiaAtuais.length > 0) {
         const tipoSel = document.querySelector('input[name="tipoMarmitaDia"]:checked');
         const tipoObj = tipoSel ? tiposDoDiaAtuais[Number(tipoSel.value)] : tiposDoDiaAtuais[0];
         if (tipoObj && tipoObj.nome) {
           nomeMarmita = `${tipoObj.nome} (${tamInput.dataset.nome})`;
         }
+        const guarnTipo = [...document.querySelectorAll('input[name="marmitaGuarnTipo"]:checked')].map(i => i.value);
+        if (guarnTipo.length) detalhes.push(`Guarnições: ${guarnTipo.join(', ')}`);
+      } else {
+        const carnes = [...document.querySelectorAll('input[name="marmitaCarne"]:checked')].map(i => i.value);
+        const acomp = [...document.querySelectorAll('input[name="marmitaAcomp"]:checked')].map(i => i.value);
+        const saladas = [...document.querySelectorAll('input[name="marmitaSalada"]:checked')].map(i => i.value);
+        if (carnes.length) detalhes.push(`Carnes: ${carnes.join(', ')}`);
+        if (acomp.length) detalhes.push(`Acomp: ${acomp.join(', ')}`);
+        if (saladas.length) detalhes.push(`Salada: ${saladas.join(', ')}`);
       }
 
-      const carnes = [...document.querySelectorAll('input[name="marmitaCarne"]:checked')].map(i => i.value);
-      const acomp = [...document.querySelectorAll('input[name="marmitaAcomp"]:checked')].map(i => i.value);
-      const saladas = [...document.querySelectorAll('input[name="marmitaSalada"]:checked')].map(i => i.value);
-      const obs = document.getElementById('marmitaObs').value.trim();
-
-      const detalhes = [];
-      if (carnes.length) detalhes.push(`Carnes: ${carnes.join(', ')}`);
-      if (acomp.length) detalhes.push(`Acomp: ${acomp.join(', ')}`);
-      if (saladas.length) detalhes.push(`Salada: ${saladas.join(', ')}`);
       if (obs) detalhes.push(`Obs: ${obs}`);
 
       carrinho.push({
