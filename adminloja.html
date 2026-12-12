@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Painel do Restaurante | ASSEMCO Delivery</title>
+  <title>Painel da Loja | ASSEMCO Delivery</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -50,19 +50,19 @@
   <!-- ÁREA EXCLUSIVA DE IMPRESSÃO DE COMANDA / RELATÓRIO -->
   <div id="areaComandaImpressao"></div>
 
-  <!-- TELA DE LOGIN DO RESTAURANTE -->
+  <!-- TELA DE LOGIN DA LOJA -->
   <div id="loginBox" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white max-w-md w-full rounded-2xl p-6 sm:p-8 shadow-lg border border-gray-100">
       <div class="w-12 h-12 rounded-xl bg-[#ea1d2c] text-white flex items-center justify-center text-xl font-bold mb-4">
         <i class="fa-solid fa-store"></i>
       </div>
-      <h1 class="text-2xl font-extrabold text-gray-900">Portal do Restaurante</h1>
+      <h1 class="text-2xl font-extrabold text-gray-900">Portal da Loja</h1>
       <p class="text-sm text-gray-500 mt-1 mb-6">Acesse com o usuário e senha fornecidos pela ASSEMCO Colombo.</p>
 
       <div class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-gray-700 mb-1">Usuário / Login da Loja</label>
-          <input id="loginUser" type="text" placeholder="Ex: saborcolombo"
+          <input id="loginUser" type="text" placeholder="Ex: saborcolombo ou cacaushowcolombo"
             class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#ea1d2c]" />
         </div>
         <div>
@@ -77,14 +77,17 @@
     </div>
   </div>
 
-  <!-- PAINEL OPERACIONAL DO RESTAURANTE -->
+  <!-- PAINEL OPERACIONAL DA LOJA -->
   <div id="painelLoja" class="hidden max-w-7xl mx-auto px-4 pt-6 space-y-6">
     <!-- Barra Superior -->
     <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="flex items-center gap-3.5">
         <img id="lojaLogoPreview" src="" class="w-14 h-14 rounded-xl object-cover border" />
         <div>
-          <span class="text-[11px] font-bold uppercase text-[#ea1d2c]">Gestão da Loja • ASSEMCO</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] font-bold uppercase text-[#ea1d2c]">Gestão da Loja • ASSEMCO</span>
+            <span id="badgeSegmentoLoja" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-800"></span>
+          </div>
           <h2 id="lojaTitulo" class="text-xl font-extrabold text-gray-900">Carregando...</h2>
           <p id="infoCiclo25Dias" class="text-[11px] text-gray-500 mt-0.5"></p>
         </div>
@@ -108,6 +111,28 @@
         </button>
         <button onclick="sairLoja()" class="px-3.5 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">
           Sair
+        </button>
+      </div>
+    </div>
+
+    <!-- SELETOR DE SEGMENTO DA LOJA (RESTAURANTE vs OUTROS SEGMENTOS) -->
+    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div>
+        <h3 class="font-extrabold text-sm text-gray-900 flex items-center gap-2">
+          <i class="fa-solid fa-layer-group text-[#ea1d2c]"></i> Segmento / Modelo de Painel da Loja
+        </h3>
+        <p class="text-xs text-gray-500 mt-0.5">
+          Escolha <strong>Restaurante</strong> para usar marmitex e cardápio por dia, ou <strong>Outros Segmentos</strong> para farmácia, armarinho, chocolates, presentes e comércio em geral.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnModoRestaurante" onclick="alterarSegmentoLoja('restaurante')"
+          class="px-4 py-2.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5">
+          <i class="fa-solid fa-utensils"></i> Restaurante
+        </button>
+        <button id="btnModoComercio" onclick="alterarSegmentoLoja('comercio')"
+          class="px-4 py-2.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5">
+          <i class="fa-solid fa-bag-shopping"></i> Outros Segmentos (Farmácia, Armarinho, Presentes...)
         </button>
       </div>
     </div>
@@ -166,7 +191,7 @@
         </div>
       </div>
 
-      <!-- COLUNA DIREITA: LINK DA LOJA, NOTA FISCAL PDF, CARDÁPIO, PRODUTOS E BAIRROS -->
+      <!-- COLUNA DIREITA: LINK DA LOJA, NOTA FISCAL PDF, SEGMENTO (RESTAURANTE OU COMÉRCIO) E BAIRROS -->
       <div class="lg:col-span-7 space-y-6">
         <!-- LINK EXCLUSIVO DA LOJA -->
         <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100">
@@ -228,155 +253,195 @@
           <div id="listaNotasEnviadasLoja" class="space-y-1.5 pt-2 border-t text-xs"></div>
         </div>
 
-        <!-- 1. CARDÁPIO DIÁRIO DA MARMITEX + TIPOS POR DIA DA SEMANA -->
-        <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+        <!-- ========================================================= -->
+        <!-- BLOCO EXCLUSIVO DO SEGMENTO RESTAURANTE                  -->
+        <!-- ========================================================= -->
+        <div id="secaoRestauranteAdmin" class="space-y-6">
+          <!-- 1. CARDÁPIO DIÁRIO DA MARMITEX + TIPOS POR DIA DA SEMANA -->
+          <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+            <div>
+              <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+                <i class="fa-solid fa-utensils text-[#ea1d2c]"></i> Cardápio Diário e Tipos de Marmita por Dia
+              </h3>
+              <p class="text-xs text-gray-500 mt-0.5">
+                Quando um tipo por dia estiver ativo (ex.: <strong>Feijoada no Sábado</strong>), ele entra com suas próprias guarnições e substitui a marmitex comum naquele dia.
+              </p>
+            </div>
+
+            <!-- BLOCO: TIPOS DE MARMITA COM DIAS DA SEMANA E GUARNIÇÃO PRÓPRIA -->
+            <div class="bg-amber-50/50 p-3.5 rounded-xl border border-amber-200 space-y-3">
+              <div class="flex items-center justify-between flex-wrap gap-1">
+                <label class="block text-xs font-extrabold uppercase text-amber-900">
+                  Tipos de Marmita por Dia (Ex.: Feijoada no Sábado)
+                </label>
+                <span id="indicadorDiaHoje" class="text-[11px] font-bold text-amber-800"></span>
+              </div>
+
+              <div id="listaTiposMarmitaAdmin" class="space-y-2"></div>
+
+              <div class="bg-white p-3.5 rounded-xl border border-amber-200 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <p id="tituloFormTipoMarmita" class="text-xs font-extrabold text-gray-800">Adicionar Novo Tipo de Marmita</p>
+                  <button id="btnCancelarEdicaoTipo" onclick="cancelarEdicaoTipoMarmita()" class="hidden text-[11px] font-bold text-gray-500 hover:text-gray-800 underline">
+                    Cancelar edição
+                  </button>
+                </div>
+
+                <input id="novoTipoNome" type="text" placeholder="Ex: Marmitex Feijoada"
+                  class="w-full px-3 py-2 rounded-lg border text-xs bg-gray-50" />
+
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-700 mb-1">
+                    Guarnições / Acompanhamentos deste prato (um por linha ou separados por vírgula)
+                  </label>
+                  <textarea id="novoTipoGuarnicoes" rows="2" placeholder="Ex: Arroz branco&#10;Couve refogada&#10;Farofa temperada&#10;Laranja"
+                    class="w-full px-3 py-2 rounded-lg border text-xs bg-gray-50"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input id="novoTipoTam1Nome" type="text" placeholder="Tamanho 1 (Ex: Média)" value="Média"
+                    class="px-2.5 py-1.5 rounded-lg border text-xs" />
+                  <input id="novoTipoTam1Preco" type="number" step="0.01" placeholder="Preço Média R$"
+                    class="px-2.5 py-1.5 rounded-lg border text-xs" />
+                  <span class="text-[11px] text-gray-400 self-center">Tamanho principal</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input id="novoTipoTam2Nome" type="text" placeholder="Tamanho 2 (Ex: Grande)" value="Grande"
+                    class="px-2.5 py-1.5 rounded-lg border text-xs" />
+                  <input id="novoTipoTam2Preco" type="number" step="0.01" placeholder="Preço Grande R$ (opc.)"
+                    class="px-2.5 py-1.5 rounded-lg border text-xs" />
+                  <span class="text-[11px] text-gray-400 self-center">Opcional</span>
+                </div>
+
+                <div>
+                  <span class="block text-[11px] font-bold text-gray-700 mb-1">Em quais dias da semana este tipo fica visível no app?</span>
+                  <div id="checkDiasNovoTipo" class="flex flex-wrap gap-1.5">
+                    <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                      <input type="checkbox" value="1" class="dia-novo-tipo accent-[#ea1d2c]" /> Seg
+                    </label>
+                    <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                      <input type="checkbox" value="2" class="dia-novo-tipo accent-[#ea1d2c]" /> Ter
+                    </label>
+                    <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                      <input type="checkbox" value="3" class="dia-novo-tipo accent-[#ea1d2c]" /> Qua
+                    </label>
+                    <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                      <input type="checkbox" value="4" class="dia-novo-tipo accent-[#ea1d2c]" /> Qui
+                    </label>
+                    <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                      <input type="checkbox" value="5" class="dia-novo-tipo accent-[#ea1d2c]" /> Sex
+                    </label>
+                    <label class="px-2.5 py-1 rounded-lg border bg-amber-100 border-amber-300 text-xs font-extrabold cursor-pointer flex items-center gap-1">
+                      <input type="checkbox" value="6" class="dia-novo-tipo accent-[#ea1d2c]" /> Sáb
+                    </label>
+                    <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                      <input type="checkbox" value="0" class="dia-novo-tipo accent-[#ea1d2c]" /> Dom
+                    </label>
+                  </div>
+                </div>
+
+                <button id="btnSalvarTipoMarmita" onclick="adicionarTipoMarmita()" class="w-full py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold transition">
+                  + Salvar Tipo de Marmita
+                </button>
+              </div>
+            </div>
+
+            <!-- TAMANHOS PADRÃO (MARMITEX COMUM) -->
+            <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
+              <label class="block text-xs font-extrabold uppercase text-gray-600">Tamanhos e Valores da Marmitex Comum</label>
+              <div id="listaTamanhosAdmin" class="space-y-2"></div>
+              <div class="flex gap-2 pt-1">
+                <input id="novoTamNome" type="text" placeholder="Ex: Marmita Média" class="flex-1 px-3 py-2 rounded-lg border text-xs bg-white" />
+                <input id="novoTamPreco" type="number" step="0.01" placeholder="Preço (R$)" class="w-28 px-3 py-2 rounded-lg border text-xs bg-white" />
+                <button onclick="adicionarTamanho()" class="px-3 py-2 rounded-lg bg-gray-900 text-white text-xs font-bold">+ Add</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Carnes / Misturas da Marmitex Comum (uma por linha)</label>
+              <textarea id="editCarnes" rows="3" placeholder="Bife Acebolado&#10;Frango Grelhado&#10;Bisteca Suína"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Acompanhamentos / Guarnições da Marmitex Comum (um por linha)</label>
+              <textarea id="editAcomp" rows="3" placeholder="Arroz Branco&#10;Feijão Carioca&#10;Macarrão ao Alho e Óleo&#10;Farofa"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Saladas da Marmitex Comum (uma por linha)</label>
+              <textarea id="editSaladas" rows="2" placeholder="Alface e Tomate&#10;Maionese&#10;Beterraba"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
+            </div>
+
+            <button onclick="salvarCardapioDiario()" class="w-full py-3 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm transition">
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Atualizar Cardápio no App Agora
+            </button>
+          </div>
+
+          <!-- PRODUTOS EXTRAS DO RESTAURANTE -->
+          <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
+            <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+              <i class="fa-solid fa-bottle-water text-[#ea1d2c]"></i> Bebidas, Sobremesas e Produtos Extras
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="prodRestNome" type="text" placeholder="Nome (Ex: Coca-Cola 2L)" class="px-3 py-2.5 rounded-xl border text-sm" />
+              <input id="prodRestPreco" type="number" step="0.01" placeholder="Preço (Ex: 12.00)" class="px-3 py-2.5 rounded-xl border text-sm" />
+            </div>
+            <input id="prodRestDesc" type="text" placeholder="Descrição curta (opcional)" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
+
+            <div>
+              <label class="block text-xs font-bold text-gray-600 mb-1">Foto do Produto (Opcional)</label>
+              <input id="prodRestFotoFile" type="file" accept="image/*" class="text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-red-50 file:text-[#ea1d2c] file:font-bold" />
+            </div>
+
+            <button onclick="adicionarProduto('restaurante')" class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-sm">
+              + Cadastrar Produto na Loja
+            </button>
+
+            <div id="listaProdutosRestAdmin" class="space-y-2 max-h-60 overflow-y-auto pt-2 border-t scroll-pedidos"></div>
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- BLOCO UNIVERSAL PARA OUTROS SEGMENTOS (FARMÁCIA, ARMARINHO, ETC.) -->
+        <!-- ========================================================= -->
+        <div id="secaoComercioUniversalAdmin" class="hidden bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
           <div>
             <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
-              <i class="fa-solid fa-utensils text-[#ea1d2c]"></i> Cardápio Diário e Tipos de Marmita por Dia
+              <i class="fa-solid fa-boxes-stacked text-[#ea1d2c]"></i> Catálogo Universal de Produtos da Loja
             </h3>
             <p class="text-xs text-gray-500 mt-0.5">
-              Quando um tipo por dia estiver ativo (ex.: <strong>Feijoada no Sábado</strong>), ele entra com suas próprias guarnições e substitui a marmitex comum naquele dia.
+              Ideal para <strong>Farmácia, Armarinho, Chocolates/Cacau Show, Presentes, Mercado e outros comércios</strong> em Colombo.
             </p>
           </div>
 
-          <!-- BLOCO: TIPOS DE MARMITA COM DIAS DA SEMANA E GUARNIÇÃO PRÓPRIA -->
-          <div class="bg-amber-50/50 p-3.5 rounded-xl border border-amber-200 space-y-3">
-            <div class="flex items-center justify-between flex-wrap gap-1">
-              <label class="block text-xs font-extrabold uppercase text-amber-900">
-                Tipos de Marmita por Dia (Ex.: Feijoada no Sábado)
-              </label>
-              <span id="indicadorDiaHoje" class="text-[11px] font-bold text-amber-800"></span>
-            </div>
-
-            <div id="listaTiposMarmitaAdmin" class="space-y-2"></div>
-
-            <div class="bg-white p-3.5 rounded-xl border border-amber-200 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <p id="tituloFormTipoMarmita" class="text-xs font-extrabold text-gray-800">Adicionar Novo Tipo de Marmita</p>
-                <button id="btnCancelarEdicaoTipo" onclick="cancelarEdicaoTipoMarmita()" class="hidden text-[11px] font-bold text-gray-500 hover:text-gray-800 underline">
-                  Cancelar edição
-                </button>
-              </div>
-
-              <input id="novoTipoNome" type="text" placeholder="Ex: Marmitex Feijoada"
-                class="w-full px-3 py-2 rounded-lg border text-xs bg-gray-50" />
-
-              <div>
-                <label class="block text-[11px] font-bold text-gray-700 mb-1">
-                  Guarnições / Acompanhamentos deste prato (um por linha ou separados por vírgula)
-                </label>
-                <textarea id="novoTipoGuarnicoes" rows="2" placeholder="Ex: Arroz branco&#10;Couve refogada&#10;Farofa temperada&#10;Laranja"
-                  class="w-full px-3 py-2 rounded-lg border text-xs bg-gray-50"></textarea>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <input id="novoTipoTam1Nome" type="text" placeholder="Tamanho 1 (Ex: Média)" value="Média"
-                  class="px-2.5 py-1.5 rounded-lg border text-xs" />
-                <input id="novoTipoTam1Preco" type="number" step="0.01" placeholder="Preço Média R$"
-                  class="px-2.5 py-1.5 rounded-lg border text-xs" />
-                <span class="text-[11px] text-gray-400 self-center">Tamanho principal</span>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <input id="novoTipoTam2Nome" type="text" placeholder="Tamanho 2 (Ex: Grande)" value="Grande"
-                  class="px-2.5 py-1.5 rounded-lg border text-xs" />
-                <input id="novoTipoTam2Preco" type="number" step="0.01" placeholder="Preço Grande R$ (opc.)"
-                  class="px-2.5 py-1.5 rounded-lg border text-xs" />
-                <span class="text-[11px] text-gray-400 self-center">Opcional</span>
-              </div>
-
-              <div>
-                <span class="block text-[11px] font-bold text-gray-700 mb-1">Em quais dias da semana este tipo fica visível no app?</span>
-                <div id="checkDiasNovoTipo" class="flex flex-wrap gap-1.5">
-                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
-                    <input type="checkbox" value="1" class="dia-novo-tipo accent-[#ea1d2c]" /> Seg
-                  </label>
-                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
-                    <input type="checkbox" value="2" class="dia-novo-tipo accent-[#ea1d2c]" /> Ter
-                  </label>
-                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
-                    <input type="checkbox" value="3" class="dia-novo-tipo accent-[#ea1d2c]" /> Qua
-                  </label>
-                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
-                    <input type="checkbox" value="4" class="dia-novo-tipo accent-[#ea1d2c]" /> Qui
-                  </label>
-                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
-                    <input type="checkbox" value="5" class="dia-novo-tipo accent-[#ea1d2c]" /> Sex
-                  </label>
-                  <label class="px-2.5 py-1 rounded-lg border bg-amber-100 border-amber-300 text-xs font-extrabold cursor-pointer flex items-center gap-1">
-                    <input type="checkbox" value="6" class="dia-novo-tipo accent-[#ea1d2c]" /> Sáb
-                  </label>
-                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
-                    <input type="checkbox" value="0" class="dia-novo-tipo accent-[#ea1d2c]" /> Dom
-                  </label>
-                </div>
-              </div>
-
-              <button id="btnSalvarTipoMarmita" onclick="adicionarTipoMarmita()" class="w-full py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold transition">
-                + Salvar Tipo de Marmita
-              </button>
-            </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="prodComNome" type="text" placeholder="Nome do item (Ex: Caixa Trufas 160g)" class="sm:col-span-2 px-3 py-2.5 rounded-xl border text-sm" />
+            <input id="prodComCategoria" type="text" placeholder="Categoria (Ex: Chocolates)" class="px-3 py-2.5 rounded-xl border text-sm" />
           </div>
-
-          <!-- TAMANHOS PADRÃO (MARMITEX COMUM) -->
-          <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
-            <label class="block text-xs font-extrabold uppercase text-gray-600">Tamanhos e Valores da Marmitex Comum</label>
-            <div id="listaTamanhosAdmin" class="space-y-2"></div>
-            <div class="flex gap-2 pt-1">
-              <input id="novoTamNome" type="text" placeholder="Ex: Marmita Média" class="flex-1 px-3 py-2 rounded-lg border text-xs bg-white" />
-              <input id="novoTamPreco" type="number" step="0.01" placeholder="Preço (R$)" class="w-28 px-3 py-2 rounded-lg border text-xs bg-white" />
-              <button onclick="adicionarTamanho()" class="px-3 py-2 rounded-lg bg-gray-900 text-white text-xs font-bold">+ Add</button>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Carnes / Misturas da Marmitex Comum (uma por linha)</label>
-            <textarea id="editCarnes" rows="3" placeholder="Bife Acebolado&#10;Frango Grelhado&#10;Bisteca Suína"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Acompanhamentos / Guarnições da Marmitex Comum (um por linha)</label>
-            <textarea id="editAcomp" rows="3" placeholder="Arroz Branco&#10;Feijão Carioca&#10;Macarrão ao Alho e Óleo&#10;Farofa"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Saladas da Marmitex Comum (uma por linha)</label>
-            <textarea id="editSaladas" rows="2" placeholder="Alface e Tomate&#10;Maionese&#10;Beterraba"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
-          </div>
-
-          <button onclick="salvarCardapioDiario()" class="w-full py-3 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm transition">
-            <i class="fa-solid fa-floppy-disk mr-1"></i> Atualizar Cardápio no App Agora
-          </button>
-        </div>
-
-        <!-- 2. PRODUTOS / BEBIDAS -->
-        <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
-          <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
-            <i class="fa-solid fa-bottle-water text-[#ea1d2c]"></i> Bebidas, Sobremesas e Produtos Extras
-          </h3>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <input id="prodNome" type="text" placeholder="Nome (Ex: Coca-Cola 2L)" class="px-3 py-2.5 rounded-xl border text-sm" />
-            <input id="prodPreco" type="number" step="0.01" placeholder="Preço (Ex: 12.00)" class="px-3 py-2.5 rounded-xl border text-sm" />
+            <input id="prodComPreco" type="number" step="0.01" placeholder="Preço R$ (Ex: 49.90)" class="px-3 py-2.5 rounded-xl border text-sm" />
+            <input id="prodComDesc" type="text" placeholder="Descrição / marca / tamanho (opcional)" class="px-3 py-2.5 rounded-xl border text-sm" />
           </div>
-          <input id="prodDesc" type="text" placeholder="Descrição curta (opcional)" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
 
           <div>
-            <label class="block text-xs font-bold text-gray-600 mb-1">Foto do Produto (Opcional - Carrega direto)</label>
-            <input id="prodFotoFile" type="file" accept="image/*" class="text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-red-50 file:text-[#ea1d2c] file:font-bold" />
+            <label class="block text-xs font-bold text-gray-600 mb-1">Foto do Produto (Opcional)</label>
+            <input id="prodComFotoFile" type="file" accept="image/*" class="text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-red-50 file:text-[#ea1d2c] file:font-bold" />
           </div>
 
-          <button onclick="adicionarProduto()" class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-sm">
-            + Cadastrar Produto na Loja
+          <button onclick="adicionarProduto('comercio')" class="w-full py-3 rounded-xl bg-[#ea1d2c] hover:bg-red-700 text-white font-extrabold text-sm transition">
+            + Adicionar Produto ao Catálogo da Loja
           </button>
 
-          <div id="listaProdutosAdmin" class="space-y-2 max-h-60 overflow-y-auto pt-2 border-t scroll-pedidos"></div>
+          <div id="listaProdutosComercioAdmin" class="space-y-2.5 max-h-96 overflow-y-auto pt-3 border-t scroll-pedidos"></div>
         </div>
 
-        <!-- 3. BAIRROS, TAXAS E RUAS OFICIAIS DE COLOMBO -->
+        <!-- 3. BAIRROS, TAXAS E RUAS OFICIAIS DE COLOMBO (COMUM A TODOS OS SEGMENTOS) -->
         <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
           <div>
             <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
@@ -426,6 +491,18 @@
     let editandoTipoId = null;
 
     document.getElementById('dataRelatorioDia').value = new Date().toISOString().slice(0, 10);
+
+    function obterSegmentoLoja() {
+      const seg = String((lojaDados && (lojaDados.tipoLoja || lojaDados.segmentoTipo)) || '').toLowerCase().trim();
+      if (seg === 'comercio' || seg === 'outros' || seg === 'universal') return 'comercio';
+      return 'restaurante';
+    }
+
+    async function alterarSegmentoLoja(novoSegmento) {
+      if (!lojaId || !lojaDados) return;
+      const normalizado = novoSegmento === 'comercio' ? 'comercio' : 'restaurante';
+      await db.ref(`restaurantes/${lojaId}/tipoLoja`).set(normalizado);
+    }
 
     function exigirSenhaAdmin(acaoTexto) {
       const senhaLoja = String((lojaDados && lojaDados.senha) || '');
@@ -679,7 +756,7 @@
       const diasCadastro = Math.max(0, Math.floor((agoraTs - inicioTs) / (24 * 60 * 60 * 1000)));
       const cicloNumero = Math.max(1, Math.floor(diasCadastro / DIAS_INTERVALO_ENVIO) + 1);
       const dados = montarDadosRelatorioMensalAssociados();
-      const nomeLoja = lojaDados.nome || 'Restaurante';
+      const nomeLoja = lojaDados.nome || 'Loja';
       const mesRef = dataISOdeTimestamp(agoraTs).slice(0, 7);
 
       const payload = {
@@ -761,7 +838,7 @@
       reader.onload = async (e) => {
         const agoraTs = Date.now();
         const base64Pdf = e.target.result;
-        const nomeLoja = lojaDados.nome || 'Restaurante';
+        const nomeLoja = lojaDados.nome || 'Loja';
 
         await db.ref(`notas_fiscais_assemco/${lojaId}`).push({
           restauranteId: lojaId,
@@ -839,7 +916,7 @@
       );
 
       if (!encontrada) return alert('Usuário ou senha inválidos.');
-      if (encontrada[1].ativo === false) return alert('Este restaurante está bloqueado pela administração da ASSEMCO.');
+      if (encontrada[1].ativo === false) return alert('Esta loja está bloqueada pela administração da ASSEMCO.');
 
       lojaId = encontrada[0];
       localStorage.setItem('assemco_loja_id', lojaId);
@@ -1071,7 +1148,7 @@
       const foneLimpo = String(pedido.clienteWhatsapp || '').replace(/\D/g, '');
       if (!foneLimpo) return null;
       const foneFinal = foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`;
-      const nomeLoja = (lojaDados && lojaDados.nome) || pedido.lojaNome || 'Restaurante';
+      const nomeLoja = (lojaDados && lojaDados.nome) || pedido.lojaNome || 'Loja';
       const texto = `Olá *${pedido.clienteNome || 'cliente'}*! Seu pedido na *${nomeLoja}* foi aceito e já está sendo preparado.`;
       return `https://api.whatsapp.com/send?phone=${foneFinal}&text=${encodeURIComponent(texto)}`;
     }
@@ -1099,7 +1176,7 @@
       const subtotal = Number(atual.subtotal || 0);
       const taxa = Number(atual.taxa || 0);
       const total = Number(atual.total || (subtotal + taxa));
-      const nomeLoja = (lojaDados && lojaDados.nome) || atual.lojaNome || 'Restaurante';
+      const nomeLoja = (lojaDados && lojaDados.nome) || atual.lojaNome || 'Loja';
       const dataVenda = atual.data || new Date().toISOString().slice(0, 10);
 
       if (!atual.lancadoEmVendas) {
@@ -1257,6 +1334,27 @@
       document.getElementById('lojaLogoPreview').src = lojaDados.logo || 'https://placehold.co/100x100/ea1d2c/ffffff?text=LOJA';
       atualizarBoxLinkExclusivo();
 
+      const segmento = obterSegmentoLoja();
+      const isComercio = segmento === 'comercio';
+
+      const badgeSeg = document.getElementById('badgeSegmentoLoja');
+      badgeSeg.textContent = isComercio ? 'Outros Segmentos (Catálogo)' : 'Restaurante';
+      badgeSeg.className = isComercio
+        ? 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800'
+        : 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+
+      const btnRest = document.getElementById('btnModoRestaurante');
+      const btnCom = document.getElementById('btnModoComercio');
+      btnRest.className = !isComercio
+        ? 'px-4 py-2.5 rounded-xl text-xs font-extrabold border bg-gray-900 text-white border-gray-900 transition flex items-center gap-1.5'
+        : 'px-4 py-2.5 rounded-xl text-xs font-extrabold border bg-white text-gray-700 border-gray-200 hover:bg-gray-50 transition flex items-center gap-1.5';
+      btnCom.className = isComercio
+        ? 'px-4 py-2.5 rounded-xl text-xs font-extrabold border bg-gray-900 text-white border-gray-900 transition flex items-center gap-1.5'
+        : 'px-4 py-2.5 rounded-xl text-xs font-extrabold border bg-white text-gray-700 border-gray-200 hover:bg-gray-50 transition flex items-center gap-1.5';
+
+      document.getElementById('secaoRestauranteAdmin').classList.toggle('hidden', isComercio);
+      document.getElementById('secaoComercioUniversalAdmin').classList.toggle('hidden', !isComercio);
+
       const btnStatus = document.getElementById('btnToggleStatus');
       if (lojaDados.aberto) {
         btnStatus.className = 'px-5 py-3 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-2';
@@ -1327,17 +1425,35 @@
         </div>`).join('') : '<p class="text-xs text-gray-400">Nenhum tamanho cadastrado.</p>';
 
       const produtos = lojaDados.produtos ? Object.entries(lojaDados.produtos) : [];
-      document.getElementById('listaProdutosAdmin').innerHTML = produtos.length ? produtos.map(([pid, p]) => `
-        <div class="flex items-center justify-between bg-gray-50 p-2.5 rounded-xl border text-xs">
-          <div class="flex items-center gap-2.5">
-            <img src="${p.imagem || 'https://placehold.co/60x60'}" class="w-10 h-10 rounded-lg object-cover" />
-            <div>
-              <p class="font-bold text-gray-900">${p.nome}</p>
-              <p class="text-[#ea1d2c] font-extrabold">${formatBRL(p.preco)}</p>
+      const htmlProdutos = produtos.length ? produtos.map(([pid, p]) => {
+        const disponivel = p.disponivel !== false;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-gray-50 p-2.5 rounded-xl border text-xs ${disponivel ? '' : 'opacity-65'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="${p.imagem || 'https://placehold.co/60x60'}" class="w-10 h-10 rounded-lg object-cover shrink-0" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="font-bold text-gray-900 truncate">${p.nome}</p>
+                  ${p.categoria ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border text-gray-600">${p.categoria}</span>` : ''}
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${disponivel ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}">
+                    ${disponivel ? 'Disponível' : 'Esgotado'}
+                  </span>
+                </div>
+                <p class="text-[#ea1d2c] font-extrabold">${formatBRL(p.preco)}</p>
+                ${p.descricao ? `<p class="text-[11px] text-gray-500 truncate">${p.descricao}</p>` : ''}
+              </div>
             </div>
-          </div>
-          <button onclick="removerProduto('${pid}')" class="text-red-500 font-bold px-2">Remover</button>
-        </div>`).join('') : '<p class="text-xs text-gray-400">Nenhum produto extra cadastrado.</p>';
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="alternarDisponibilidadeProduto('${pid}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-gray-100 border font-bold text-[11px] text-gray-800">
+                ${disponivel ? 'Esgotar' : 'Ativar'}
+              </button>
+              <button onclick="removerProduto('${pid}')" class="text-red-500 hover:text-red-700 font-bold px-1.5">Remover</button>
+            </div>
+          </div>`;
+      }).join('') : '<p class="text-xs text-gray-400">Nenhum produto cadastrado ainda.</p>';
+
+      document.getElementById('listaProdutosRestAdmin').innerHTML = htmlProdutos;
+      document.getElementById('listaProdutosComercioAdmin').innerHTML = htmlProdutos;
 
       const bairros = lojaDados.bairros ? Object.entries(lojaDados.bairros) : [];
       document.getElementById('listaBairrosAdmin').innerHTML = bairros.length ? bairros.map(([bid, b]) => {
@@ -1441,20 +1557,39 @@
       alert('Cardápio do dia atualizado ao vivo para os associados!');
     }
 
-    async function adicionarProduto() {
-      const nome = document.getElementById('prodNome').value.trim();
-      const preco = parseFloat(document.getElementById('prodPreco').value);
-      const descricao = document.getElementById('prodDesc').value.trim();
-      const file = document.getElementById('prodFotoFile').files[0];
+    async function adicionarProduto(origem = 'restaurante') {
+      const isCom = origem === 'comercio';
+      const nome = document.getElementById(isCom ? 'prodComNome' : 'prodRestNome').value.trim();
+      const preco = parseFloat(document.getElementById(isCom ? 'prodComPreco' : 'prodRestPreco').value);
+      const descricao = document.getElementById(isCom ? 'prodComDesc' : 'prodRestDesc').value.trim();
+      const categoria = isCom ? document.getElementById('prodComCategoria').value.trim() : '';
+      const fileInput = document.getElementById(isCom ? 'prodComFotoFile' : 'prodRestFotoFile');
+      const file = fileInput.files[0];
 
       if (!nome || isNaN(preco)) return alert('Informe nome e preço do produto.');
       const imagem = await comprimirImagem(file, 360);
 
-      await db.ref(`restaurantes/${lojaId}/produtos`).push({ nome, preco, descricao, imagem });
-      document.getElementById('prodNome').value = '';
-      document.getElementById('prodPreco').value = '';
-      document.getElementById('prodDesc').value = '';
-      document.getElementById('prodFotoFile').value = '';
+      await db.ref(`restaurantes/${lojaId}/produtos`).push({
+        nome,
+        preco,
+        descricao,
+        categoria,
+        imagem,
+        disponivel: true
+      });
+
+      document.getElementById(isCom ? 'prodComNome' : 'prodRestNome').value = '';
+      document.getElementById(isCom ? 'prodComPreco' : 'prodRestPreco').value = '';
+      document.getElementById(isCom ? 'prodComDesc' : 'prodRestDesc').value = '';
+      if (isCom) document.getElementById('prodComCategoria').value = '';
+      fileInput.value = '';
+    }
+
+    function alternarDisponibilidadeProduto(pid) {
+      const prod = lojaDados && lojaDados.produtos && lojaDados.produtos[pid];
+      if (!prod) return;
+      const atual = prod.disponivel !== false;
+      db.ref(`restaurantes/${lojaId}/produtos/${pid}/disponivel`).set(!atual);
     }
 
     function removerProduto(pid) {
