@@ -265,11 +265,11 @@
 
         <div id="boxCodigoAssemco" class="bg-red-50 border border-red-200 rounded-xl p-3 transition">
           <label class="block text-xs font-extrabold uppercase text-[#ea1d2c] mb-1">
-            <i class="fa-solid fa-id-card mr-1"></i> Código de Cliente / Matrícula ASSEMCO
+            <i class="fa-solid fa-id-card mr-1"></i> Código de Cliente / Matrícula ASSEMCO (Opcional)
           </label>
-          <input id="cliCodigoAssemco" type="text" oninput="atualizarStatusCodigoVisual(); atualizarTotaisCheckout();" placeholder="Digite seu código oficial de associado ASSEMCO"
+          <input id="cliCodigoAssemco" type="text" oninput="atualizarStatusCodigoVisual(); atualizarTotaisCheckout();" placeholder="Digite seu código ASSEMCO (ou deixe em branco)"
             class="w-full px-3.5 py-2.5 rounded-lg bg-white border border-red-300 font-bold text-sm focus:outline-none focus:border-[#ea1d2c] disabled:bg-gray-100 disabled:text-gray-400 disabled:border-gray-200" />
-          <p id="statusCodigoAssemco" class="text-[11px] text-red-700 mt-1 font-semibold">Obrigatório para Convênio ASSEMCO: o código precisa estar cadastrado.</p>
+          <p id="statusCodigoAssemco" class="text-[11px] text-red-700 mt-1 font-semibold">Opcional: você pode enviar o pedido mesmo sem informar o código do associado.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -393,7 +393,7 @@
         input.disabled = true;
         box.className = 'bg-gray-50 border border-gray-200 rounded-xl p-3 opacity-80';
         msg.className = 'text-[11px] text-gray-600 mt-1 font-semibold';
-        msg.textContent = 'Não aplicável/obrigatório para PIX, Cartão ou Dinheiro (liberado para qualquer cliente).';
+        msg.textContent = 'Não aplicável para PIX, Cartão ou Dinheiro.';
       } else {
         input.disabled = false;
         atualizarStatusCodigoVisual();
@@ -471,28 +471,28 @@
         input.disabled = true;
         box.className = 'bg-gray-50 border border-gray-200 rounded-xl p-3 opacity-80';
         msg.className = 'text-[11px] text-gray-600 mt-1 font-semibold';
-        msg.textContent = 'Não aplicável/obrigatório para PIX, Cartão ou Dinheiro (liberado para qualquer cliente).';
+        msg.textContent = 'Não aplicável para PIX, Cartão ou Dinheiro.';
         return;
       }
 
       input.disabled = false;
       const valor = input.value.trim();
       if (!valor) {
-        box.className = 'bg-red-50 border border-red-200 rounded-xl p-3';
-        msg.className = 'text-[11px] text-red-700 mt-1 font-semibold';
-        msg.textContent = 'Obrigatório para Convênio ASSEMCO: o código precisa estar cadastrado.';
+        box.className = 'bg-amber-50 border border-amber-200 rounded-xl p-3';
+        msg.className = 'text-[11px] text-amber-800 mt-1 font-semibold';
+        msg.textContent = 'Sem código informado: você ainda pode enviar o pedido normalmente.';
         return;
       }
 
       const associado = buscarAssociadoValido(valor);
       if (!associado) {
-        box.className = 'bg-red-50 border border-red-300 rounded-xl p-3';
-        msg.className = 'text-[11px] text-red-700 mt-1 font-bold';
-        msg.textContent = '✖ Código não encontrado na base da ASSEMCO. Pedido bloqueado.';
+        box.className = 'bg-amber-50 border border-amber-300 rounded-xl p-3';
+        msg.className = 'text-[11px] text-amber-800 mt-1 font-semibold';
+        msg.textContent = 'Código não localizado na base ASSEMCO (o pedido ainda pode ser enviado).';
       } else if (associado.bloqueado) {
         box.className = 'bg-amber-50 border border-amber-300 rounded-xl p-3';
-        msg.className = 'text-[11px] text-amber-800 mt-1 font-bold';
-        msg.textContent = '⚠ Código bloqueado/inativo na ASSEMCO. Pedido bloqueado.';
+        msg.className = 'text-[11px] text-amber-800 mt-1 font-semibold';
+        msg.textContent = 'Código marcado como inativo na base ASSEMCO (o pedido ainda pode ser enviado).';
       } else {
         box.className = 'bg-emerald-50 border border-emerald-300 rounded-xl p-3';
         msg.className = 'text-[11px] text-emerald-700 mt-1 font-bold';
@@ -1089,20 +1089,10 @@
       const complemento = document.getElementById('cliEndereco').value.trim();
 
       let associado = null;
-      if (usaConvenio) {
-        if (!codAssemco) {
-          atualizarStatusCodigoVisual();
-          return alert('Informe o seu Código de Cliente / Matrícula ASSEMCO para pagamento via Convênio.');
-        }
-
-        associado = buscarAssociadoValido(codAssemco);
-        if (!associado) {
-          atualizarStatusCodigoVisual();
-          return alert('Pedido bloqueado: este código não consta na base de associados da ASSEMCO.');
-        }
-        if (associado.bloqueado) {
-          atualizarStatusCodigoVisual();
-          return alert('Pedido bloqueado: este código de associado ASSEMCO está inativo.');
+      if (usaConvenio && codAssemco) {
+        const encontrado = buscarAssociadoValido(codAssemco);
+        if (encontrado && !encontrado.bloqueado) {
+          associado = encontrado;
         }
       }
 
@@ -1178,9 +1168,18 @@
         `• *${i.qtd}x ${i.nome}* - ${formatBRL(i.preco * i.qtd)}${i.detalhes ? `\n   _${i.detalhes}_` : ''}`
       ).join('\n');
 
-      const linhaCodigoWhats = usaConvenio
-        ? `\n🪪 *Código Associado ASSEMCO:* ${(associado && associado.codigo) || codAssemco} (VALIDADO)${(associado && associado.nome) ? `\n📋 *Cadastro ASSEMCO:* ${associado.nome}` : ''}`
-        : `\n💳 *Modalidade:* Pagamento direto (${pagamento} — sem código ASSEMCO)`;
+      let linhaCodigoWhats = '';
+      if (usaConvenio) {
+        if (associado) {
+          linhaCodigoWhats = `\n🪪 *Código Associado ASSEMCO:* ${associado.codigo || codAssemco} (VALIDADO)${associado.nome ? `\n📋 *Cadastro ASSEMCO:* ${associado.nome}` : ''}`;
+        } else if (codAssemco) {
+          linhaCodigoWhats = `\n🪪 *Código Associado ASSEMCO:* ${codAssemco} (Sem validação prévia)`;
+        } else {
+          linhaCodigoWhats = `\n🪪 *Código Associado ASSEMCO:* Não informado`;
+        }
+      } else {
+        linhaCodigoWhats = `\n💳 *Modalidade:* Pagamento direto (${pagamento} — sem código ASSEMCO)`;
+      }
 
       const mensagem =
 `🍱 *NOVO PEDIDO - ASSEMCO DELIVERY*
