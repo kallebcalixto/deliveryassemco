@@ -312,10 +312,6 @@
           <span>Taxa de entrega</span>
           <span id="chkTaxa" class="font-semibold">Selecione o bairro</span>
         </div>
-        <div class="flex justify-between text-gray-700">
-          <span>Taxa do Pedido (R$ 0,05 assoc + R$ 0,05 loja)</span>
-          <span id="chkTaxaPlataforma" class="font-bold ifood-red-text">R$ 0,10</span>
-        </div>
         <div class="flex justify-between text-base font-extrabold text-gray-900 pt-2 border-t border-gray-200">
           <span>Total do Pedido</span>
           <span id="chkTotal" class="ifood-red-text">R$ 0,00</span>
@@ -330,10 +326,6 @@
   </div>
 
   <script>
-    const TAXA_ASSOCIADO = 0.05;
-    const TAXA_LOJA = 0.05;
-    const TAXA_PEDIDO = Number((TAXA_ASSOCIADO + TAXA_LOJA).toFixed(2)); // R$ 0,10 por pedido
-
     const firebaseConfig = {
       apiKey: "AIzaSyBAdf7aL98bRAwFx6WeztHv2SQPQTUi7Ac",
       authDomain: "delivery-3d0b7.firebaseapp.com",
@@ -834,20 +826,14 @@
       atualizarTotaisCheckout();
     }
 
-    function obterTaxaPedidoCobrada() {
-      return carrinho.length > 0 ? TAXA_PEDIDO : 0;
-    }
-
     function atualizarTotaisCheckout() {
       const subtotal = carrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
       const selectBairro = document.getElementById('cliBairro');
       const taxaEntrega = selectBairro && selectBairro.value !== '' ? Number(selectBairro.value) : 0;
-      const taxaPedido = obterTaxaPedidoCobrada();
-      const total = Number((subtotal + taxaEntrega + taxaPedido).toFixed(2));
+      const total = Number((subtotal + taxaEntrega).toFixed(2));
 
       document.getElementById('chkSubtotal').textContent = formatBRL(subtotal);
       document.getElementById('chkTaxa').textContent = (selectBairro && selectBairro.value !== '') ? formatBRL(taxaEntrega) : 'Selecione o bairro';
-      document.getElementById('chkTaxaPlataforma').textContent = formatBRL(taxaPedido);
       document.getElementById('chkTotal').textContent = formatBRL(total);
     }
 
@@ -899,8 +885,7 @@
       const enderecoCompleto = `${ruaEscolhida}, ${complemento} - Colombo/PR`;
       const taxaEntrega = Number(selectBairro.value);
       const subtotal = Number(carrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0).toFixed(2));
-      const taxaPedido = TAXA_PEDIDO; // R$ 0,05 associado + R$ 0,05 loja = R$ 0,10
-      const total = Number((subtotal + taxaEntrega + taxaPedido).toFixed(2));
+      const total = Number((subtotal + taxaEntrega).toFixed(2));
 
       const agoraTs = Date.now();
       const dataISO = new Date(agoraTs).toISOString().slice(0, 10);
@@ -922,9 +907,6 @@
         resumo: resumoTexto,
         subtotal,
         taxa: taxaEntrega,
-        taxaAssociado: TAXA_ASSOCIADO,
-        taxaLoja: TAXA_LOJA,
-        taxaPedido,
         total,
         status: 'pendente',
         data: dataISO,
@@ -956,7 +938,6 @@ ${linhasItens}
 ----------------------------------
 💵 *Subtotal:* ${formatBRL(subtotal)}
 🛵 *Taxa de Entrega (${bairroNome}):* ${formatBRL(taxaEntrega)}
-🏷️ *Taxa do Pedido (R$ 0,05 assoc + R$ 0,05 loja):* ${formatBRL(taxaPedido)}
 💰 *TOTAL:* *${formatBRL(total)}*
 💳 *Pagamento:* ${pagamento}`;
 
