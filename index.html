@@ -29,7 +29,7 @@
       </div>
       <h3 class="text-xl font-extrabold text-gray-900">Seu pedido foi enviado!</h3>
       <p class="text-sm text-gray-600 mt-2">
-        O pedido foi encaminhado para o WhatsApp do restaurante. Voltando para a tela normal em instantes...
+        O pedido foi encaminhado para o WhatsApp da loja. Voltando para a tela normal em instantes...
       </p>
       <div class="mt-4 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
         <div id="barraProgressoEnvio" class="h-full bg-emerald-500 transition-all duration-1000 w-full"></div>
@@ -72,7 +72,7 @@
     </div>
   </header>
 
-  <!-- TELA 1: VITRINE DE RESTAURANTES (HOME) -->
+  <!-- TELA 1: VITRINE DE LOJAS (HOME) -->
   <main id="viewHome" class="max-w-5xl mx-auto px-4 pt-5">
 
     <!-- DESTAQUE CENTRAL MAIOR DA LOGO ASSEMCO -->
@@ -95,7 +95,7 @@
         <span class="inline-block text-[11px] uppercase tracking-wider font-bold bg-white/20 px-2.5 py-1 rounded-full mb-2">
           Convênio Oficial ASSEMCO Colombo
         </span>
-        <h1 class="text-xl md:text-2xl font-extrabold leading-tight">Monte sua marmitex nos restaurantes credenciados</h1>
+        <h1 class="text-xl md:text-2xl font-extrabold leading-tight">Peça nas lojas e restaurantes credenciados em Colombo</h1>
         <p class="text-sm text-red-100 mt-1">Informe seu código de associado no pedido e receba direto no seu endereço.</p>
       </div>
       <div class="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-xs space-y-1 shrink-0 border border-white/20">
@@ -108,7 +108,7 @@
     <div class="flex flex-col sm:flex-row gap-3 mb-6">
       <div class="relative flex-1">
         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
-        <input id="searchInput" type="text" oninput="renderLojas()" placeholder="Buscar restaurante ou prato do dia..."
+        <input id="searchInput" type="text" oninput="renderLojas()" placeholder="Buscar loja, restaurante, farmácia, armarinho, chocolates..."
           class="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-gray-200 focus:outline-none focus:border-[#ea1d2c] text-sm shadow-sm" />
       </div>
       <div class="flex gap-2 overflow-x-auto hide-scroll">
@@ -117,24 +117,24 @@
       </div>
     </div>
 
-    <!-- Lista de Restaurantes -->
+    <!-- Lista de Lojas -->
     <div class="flex items-center justify-between mb-3">
-      <h2 class="font-extrabold text-lg text-gray-900">Restaurantes Conveniados</h2>
+      <h2 class="font-extrabold text-lg text-gray-900">Lojas e Restaurantes Conveniados</h2>
       <span id="contadorLojas" class="text-xs font-semibold text-gray-500">Carregando...</span>
     </div>
 
     <div id="listaLojas" class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div class="col-span-full text-center py-12 text-gray-400">
         <i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i>
-        <p class="text-sm">Conectando aos restaurantes da ASSEMCO...</p>
+        <p class="text-sm">Conectando às lojas da ASSEMCO...</p>
       </div>
     </div>
   </main>
 
-  <!-- TELA 2: CARDÁPIO DO RESTAURANTE + MONTAR MARMITEX -->
+  <!-- TELA 2: CARDÁPIO / CATÁLOGO DA LOJA -->
   <section id="viewLoja" class="hidden max-w-5xl mx-auto px-4 pt-4">
     <button onclick="voltarInicio()" class="inline-flex items-center gap-2 text-sm font-bold text-gray-600 hover:text-gray-900 mb-4">
-      <i class="fa-solid fa-arrow-left"></i> Voltar para restaurantes
+      <i class="fa-solid fa-arrow-left"></i> Voltar para lojas
     </button>
 
     <!-- Cabeçalho da Loja -->
@@ -143,15 +143,15 @@
     <!-- Aviso se a loja fechar enquanto o cliente está olhando -->
     <div id="avisoLojaFechada" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 mb-6 text-sm font-semibold flex items-center gap-3">
       <i class="fa-solid fa-store-slash text-xl"></i>
-      <span>Este restaurante fechou no momento e não está aceitando novos pedidos.</span>
+      <span>Esta loja fechou no momento e não está aceitando novos pedidos.</span>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Coluna Esquerda: Cardápio do Dia & Montagem da Marmitex -->
+      <!-- Coluna Esquerda -->
       <div class="lg:col-span-2 space-y-6">
-        
-        <!-- CARDÁPIO DO DIA VISÍVEL POR PADRÃO -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+
+        <!-- BLOCO EXCLUSIVO RESTAURANTE: CARDÁPIO DO DIA & MONTAR MARMITEX -->
+        <div id="blocoMarmitexRestaurante" class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
           <div class="flex items-center justify-between mb-3">
             <h3 id="tituloBlocoCardapioHoje" class="font-extrabold text-base text-gray-900 flex items-center gap-2">
               <i class="fa-solid fa-bowl-rice ifood-red-text"></i> Cardápio de Hoje (Monte sua Marmitex)
@@ -159,25 +159,21 @@
             <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Atualizado hoje</span>
           </div>
 
-          <!-- Passo 0: Tipo de Marmita do Dia (quando houver tipos configurados para o dia da semana) -->
           <div id="boxTipoMarmitaDia" class="hidden mb-5">
             <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">1. Escolha o Prato / Tipo de Marmita de Hoje *</label>
             <div id="opcoesTipoMarmita" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
           </div>
 
-          <!-- Passo 1: Tamanho -->
           <div class="mb-5">
             <label id="labelPassoTamanho" class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">2. Escolha o Tamanho *</label>
             <div id="opcoesTamanho" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
           </div>
 
-          <!-- Guarnições Específicas do Tipo do Dia -->
           <div id="boxGuarnicoesTipoDia" class="hidden mb-5">
             <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Guarnições / Acompanhamentos do Prato</label>
             <div id="opcoesGuarnicoesTipo" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
 
-          <!-- Cardápio Comum do Dia (Oculto quando há Tipo Especial do Dia ativo) -->
           <div id="boxCardapioComumDia">
             <div class="mb-5">
               <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Carnes / Misturas</label>
@@ -195,7 +191,6 @@
             </div>
           </div>
 
-          <!-- Observação da Marmita -->
           <div class="mb-4">
             <label class="block text-xs font-bold text-gray-600 mb-1">Observações da marmita (opcional)</label>
             <input id="marmitaObs" type="text" placeholder="Ex: Sem cebola, pouco arroz, molho à parte..."
@@ -208,11 +203,14 @@
           </button>
         </div>
 
-        <!-- PRODUTOS EXTRAS / BEBIDAS / SOBREMESAS -->
+        <!-- PRODUTOS / CATÁLOGO DA LOJA -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-          <h3 class="font-extrabold text-base text-gray-900 mb-4 flex items-center gap-2">
-            <i class="fa-solid fa-bottle-water ifood-red-text"></i> Bebidas, Porções e Adicionais
-          </h3>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <h3 id="tituloCatalogoProdutos" class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+              <i class="fa-solid fa-bag-shopping ifood-red-text"></i> Bebidas, Porções e Adicionais
+            </h3>
+            <div id="filtroCategoriasLoja" class="flex gap-1.5 flex-wrap"></div>
+          </div>
           <div id="listaProdutosLoja" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
         </div>
       </div>
@@ -225,7 +223,7 @@
             <span id="sacolaQtd" class="text-xs font-bold text-gray-500">0 itens</span>
           </h3>
           <div id="sacolaResumoLateral" class="space-y-2.5 max-h-72 overflow-y-auto mb-4 text-sm text-gray-500">
-            Sua sacola está vazia. Monte sua marmita ou escolha bebidas ao lado.
+            Sua sacola está vazia. Escolha seus itens ao lado.
           </div>
           <div class="border-t border-gray-100 pt-3 space-y-1.5 text-sm">
             <div class="flex justify-between text-gray-600">
@@ -252,10 +250,8 @@
         </button>
       </div>
 
-      <!-- Itens do Pedido -->
       <div id="checkoutItens" class="space-y-2.5 mb-5"></div>
 
-      <!-- Formulário Obrigatório do Associado + Endereço -->
       <div class="space-y-3.5 border-t border-gray-100 pt-4">
         <div id="boxCodigoAssemco" class="bg-red-50 border border-red-200 rounded-xl p-3">
           <label class="block text-xs font-extrabold uppercase text-[#ea1d2c] mb-1">
@@ -314,7 +310,6 @@
         </div>
       </div>
 
-      <!-- Resumo Financeiro -->
       <div class="bg-gray-50 rounded-xl p-4 mt-5 space-y-1.5 text-sm">
         <div class="flex justify-between text-gray-600">
           <span>Subtotal dos itens</span>
@@ -332,7 +327,7 @@
 
       <button onclick="enviarPedidoWhatsApp()"
         class="mt-4 w-full py-3.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2">
-        <i class="fa-brands fa-whatsapp text-xl"></i> Enviar Pedido no WhatsApp do Restaurante
+        <i class="fa-brands fa-whatsapp text-xl"></i> Enviar Pedido no WhatsApp da Loja
       </button>
     </div>
   </div>
@@ -355,10 +350,16 @@
     let ruasColomboMap = {};
     let lojaAtualId = null;
     let filtroStatus = 'todos';
+    let categoriaAtivaLoja = 'Todas';
     let carrinho = [];
     let aguardandoRetornoWhatsApp = false;
     let timerRetornoNormal = null;
     let tiposDoDiaAtuais = [];
+
+    function ehComercioUniversal(lojaObj) {
+      const seg = String((lojaObj && (lojaObj.tipoLoja || lojaObj.segmentoTipo)) || '').toLowerCase().trim();
+      return seg === 'comercio' || seg === 'outros' || seg === 'universal';
+    }
 
     db.ref('restaurantes').on('value', (snap) => {
       lojasMap = snap.val() || {};
@@ -522,18 +523,20 @@
         if (filtroStatus === 'abertos' && !l.aberto) return false;
         if (!busca) return true;
         const textoCardapio = JSON.stringify(l.cardapio || {}).toLowerCase();
+        const textoProdutos = JSON.stringify(l.produtos || {}).toLowerCase();
         return (l.nome || '').toLowerCase().includes(busca) ||
                (l.categoria || '').toLowerCase().includes(busca) ||
-               textoCardapio.includes(busca);
+               textoCardapio.includes(busca) ||
+               textoProdutos.includes(busca);
       });
 
-      document.getElementById('contadorLojas').textContent = `${filtradas.length} restaurante(s)`;
+      document.getElementById('contadorLojas').textContent = `${filtradas.length} loja(s)`;
 
       if (filtradas.length === 0) {
         container.innerHTML = `
           <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-gray-100">
             <i class="fa-solid fa-store text-3xl text-gray-300 mb-2"></i>
-            <p class="font-bold text-gray-700">Nenhum restaurante encontrado no momento.</p>
+            <p class="font-bold text-gray-700">Nenhuma loja encontrada no momento.</p>
             <p class="text-xs text-gray-400 mt-1">Tente limpar o filtro ou aguarde a abertura das lojas conveniadas.</p>
           </div>`;
         return;
@@ -544,9 +547,19 @@
       container.innerHTML = filtradas.map(id => {
         const l = lojasMap[id];
         const aberto = Boolean(l.aberto);
+        const isCom = ehComercioUniversal(l);
         const logo = l.logo || 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQziev41D422-twFf6EjtC5SMijYUOWnPXEfONtne61NDBLV2Y5BTd_yxy0&s=10';
-        const tamanhos = (l.cardapio && l.cardapio.tamanhos) ? Object.values(l.cardapio.tamanhos) : [];
-        const menorPreco = tamanhos.length ? Math.min(...tamanhos.map(t => Number(t.preco || 0))) : 0;
+
+        let subLinha = l.categoria || (isCom ? 'Loja Conveniada ASSEMCO' : 'Marmitex e Refeições');
+        if (!isCom) {
+          const tamanhos = (l.cardapio && l.cardapio.tamanhos) ? Object.values(l.cardapio.tamanhos) : [];
+          const menorPreco = tamanhos.length ? Math.min(...tamanhos.map(t => Number(t.preco || 0))) : 0;
+          subLinha = menorPreco > 0 ? `Marmitex a partir de ${formatBRL(menorPreco)}` : 'Cardápio disponível';
+        } else {
+          const prods = l.produtos ? Object.values(l.produtos).filter(p => p.disponivel !== false) : [];
+          const menorProd = prods.length ? Math.min(...prods.map(p => Number(p.preco || 0))) : 0;
+          subLinha = menorProd > 0 ? `${prods.length} produto(s) • A partir de ${formatBRL(menorProd)}` : `${l.categoria || 'Catálogo de produtos'}`;
+        }
 
         return `
           <div onclick="${aberto ? `abrirLoja('${id}')` : ''}"
@@ -559,10 +572,10 @@
                   ${aberto ? '● ABERTO' : 'FECHADO'}
                 </span>
               </div>
-              <p class="text-xs text-gray-500 truncate mt-0.5">${l.categoria || 'Marmitex e Refeições'} • ${l.tempoEntrega || '35-50 min'}</p>
+              <p class="text-xs text-gray-500 truncate mt-0.5">${l.categoria || (isCom ? 'Comércio Conveniado' : 'Marmitex e Refeições')} • ${l.tempoEntrega || '35-50 min'}</p>
               <div class="mt-2 flex items-center justify-between text-xs">
-                <span class="font-bold text-gray-700">${menorPreco > 0 ? `Marmitex a partir de ${formatBRL(menorPreco)}` : 'Cardápio disponível'}</span>
-                <span class="font-bold ${aberto ? 'ifood-red-text' : 'text-gray-400'}">${aberto ? 'Ver cardápio →' : 'Indisponível'}</span>
+                <span class="font-bold text-gray-700">${subLinha}</span>
+                <span class="font-bold ${aberto ? 'ifood-red-text' : 'text-gray-400'}">${aberto ? 'Ver catálogo →' : 'Indisponível'}</span>
               </div>
             </div>
           </div>`;
@@ -573,11 +586,12 @@
       const loja = lojasMap[id];
       if (!loja || !loja.aberto) return;
       if (lojaAtualId && lojaAtualId !== id && carrinho.length > 0) {
-        if (!confirm('Você possui itens de outro restaurante na sacola. Deseja limpar a sacola para pedir neste restaurante?')) return;
+        if (!confirm('Você possui itens de outra loja na sacola. Deseja limpar a sacola para pedir nesta loja?')) return;
         carrinho = [];
         atualizarSacolaUI();
       }
       lojaAtualId = id;
+      categoriaAtivaLoja = 'Todas';
       document.getElementById('viewHome').classList.add('hidden');
       document.getElementById('viewLoja').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -638,10 +652,16 @@
       renderGuarnicoesDoTipo(tipo);
     }
 
+    function selecionarCategoriaLoja(cat) {
+      categoriaAtivaLoja = cat;
+      if (lojaAtualId) renderDetalhesLoja(lojaAtualId);
+    }
+
     function renderDetalhesLoja(id) {
       const l = lojasMap[id];
       if (!l) return;
       const aberto = Boolean(l.aberto);
+      const isCom = ehComercioUniversal(l);
       const logo = l.logo || 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQziev41D422-twFf6EjtC5SMijYUOWnPXEfONtne61NDBLV2Y5BTd_yxy0&s=10';
 
       document.getElementById('avisoLojaFechada').classList.toggle('hidden', aberto);
@@ -657,78 +677,111 @@
                   ${aberto ? '● Aberto para pedidos' : 'Loja Fechada'}
                 </span>
               </div>
-              <p class="text-sm text-gray-500 mt-0.5">${l.categoria || 'Restaurante Conveniado ASSEMCO'}</p>
+              <p class="text-sm text-gray-500 mt-0.5">${l.categoria || (isCom ? 'Loja Conveniada ASSEMCO' : 'Restaurante Conveniado ASSEMCO')}</p>
               <p class="text-xs text-gray-400 mt-1"><i class="fa-regular fa-clock mr-1"></i> Entrega estimada: ${l.tempoEntrega || '35-50 min'}</p>
             </div>
           </div>
           <div class="text-xs bg-gray-50 p-3 rounded-xl border border-gray-100">
             <span class="font-bold text-gray-700 block">Convênio ASSEMCO</span>
-            <span class="text-gray-500">Monte sua marmitex abaixo</span>
+            <span class="text-gray-500">${isCom ? 'Escolha seus produtos abaixo' : 'Monte sua marmitex abaixo'}</span>
           </div>
         </div>`;
 
-      const cardapio = l.cardapio || {};
-      const hojeDia = new Date().getDay();
-      const todosTipos = cardapio.tiposMarmita ? Object.values(cardapio.tiposMarmita) : [];
-      tiposDoDiaAtuais = todosTipos.filter(tm => Array.isArray(tm.dias) && tm.dias.map(Number).includes(hojeDia));
+      const blocoMarmita = document.getElementById('blocoMarmitexRestaurante');
+      const tituloCatalogo = document.getElementById('tituloCatalogoProdutos');
 
-      const boxTipo = document.getElementById('boxTipoMarmitaDia');
-      const opcoesTipo = document.getElementById('opcoesTipoMarmita');
-      const labelTamanho = document.getElementById('labelPassoTamanho');
-      const boxComum = document.getElementById('boxCardapioComumDia');
-      const boxGuarnTipo = document.getElementById('boxGuarnicoesTipoDia');
-
-      if (tiposDoDiaAtuais.length > 0) {
-        // Quando há tipo especial do dia (ex.: Feijoada no Sábado), esconde o cardápio comum geral
-        boxTipo.classList.remove('hidden');
-        boxComum.classList.add('hidden');
-        labelTamanho.textContent = '2. Escolha o Tamanho *';
-        opcoesTipo.innerHTML = tiposDoDiaAtuais.map((tm, idx) => `
-          <label class="cursor-pointer border rounded-xl p-3 flex items-center gap-2.5 hover:border-red-300 transition has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/50">
-            <input type="radio" name="tipoMarmitaDia" value="${idx}" onchange="aoSelecionarTipoMarmita(${idx})" ${idx === 0 ? 'checked' : ''} class="accent-[#ea1d2c]" />
-            <span class="text-sm font-extrabold text-gray-800">${tm.nome}</span>
-          </label>`).join('');
-        aoSelecionarTipoMarmita(0);
+      if (isCom) {
+        blocoMarmita.classList.add('hidden');
+        tituloCatalogo.innerHTML = `<i class="fa-solid fa-boxes-stacked ifood-red-text"></i> Produtos da Loja`;
       } else {
-        boxTipo.classList.add('hidden');
-        boxGuarnTipo.classList.add('hidden');
-        boxComum.classList.remove('hidden');
-        labelTamanho.textContent = '1. Escolha o Tamanho *';
-        const tamanhosPadrao = cardapio.tamanhos ? Object.values(cardapio.tamanhos) : [];
-        renderTamanhosDaSelecao(tamanhosPadrao);
+        blocoMarmita.classList.remove('hidden');
+        tituloCatalogo.innerHTML = `<i class="fa-solid fa-bottle-water ifood-red-text"></i> Bebidas, Porções e Adicionais`;
 
-        const carnes = (cardapio.carnes || '').split('\n').map(s => s.trim()).filter(Boolean);
-        const acomp = (cardapio.acompanhamentos || '').split('\n').map(s => s.trim()).filter(Boolean);
-        const saladas = (cardapio.saladas || '').split('\n').map(s => s.trim()).filter(Boolean);
+        const cardapio = l.cardapio || {};
+        const hojeDia = new Date().getDay();
+        const todosTipos = cardapio.tiposMarmita ? Object.values(cardapio.tiposMarmita) : [];
+        tiposDoDiaAtuais = todosTipos.filter(tm => Array.isArray(tm.dias) && tm.dias.map(Number).includes(hojeDia));
 
-        document.getElementById('opcoesCarnes').innerHTML = carnes.length ? carnes.map(c => `
-          <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
-            <input type="checkbox" name="marmitaCarne" value="${c}" class="accent-[#ea1d2c] w-4 h-4" />
-            <span class="font-medium text-gray-800">${c}</span>
-          </label>`).join('') : `<p class="text-xs text-gray-400">Sem opções cadastradas.</p>`;
+        const boxTipo = document.getElementById('boxTipoMarmitaDia');
+        const opcoesTipo = document.getElementById('opcoesTipoMarmita');
+        const labelTamanho = document.getElementById('labelPassoTamanho');
+        const boxComum = document.getElementById('boxCardapioComumDia');
+        const boxGuarnTipo = document.getElementById('boxGuarnicoesTipoDia');
 
-        document.getElementById('opcoesAcompanhamentos').innerHTML = acomp.length ? acomp.map(a => `
-          <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
-            <input type="checkbox" name="marmitaAcomp" value="${a}" checked class="accent-[#ea1d2c] w-4 h-4" />
-            <span class="font-medium text-gray-800">${a}</span>
-          </label>`).join('') : `<p class="text-xs text-gray-400">Sem acompanhamentos cadastrados.</p>`;
+        if (tiposDoDiaAtuais.length > 0) {
+          boxTipo.classList.remove('hidden');
+          boxComum.classList.add('hidden');
+          labelTamanho.textContent = '2. Escolha o Tamanho *';
+          opcoesTipo.innerHTML = tiposDoDiaAtuais.map((tm, idx) => `
+            <label class="cursor-pointer border rounded-xl p-3 flex items-center gap-2.5 hover:border-red-300 transition has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/50">
+              <input type="radio" name="tipoMarmitaDia" value="${idx}" onchange="aoSelecionarTipoMarmita(${idx})" ${idx === 0 ? 'checked' : ''} class="accent-[#ea1d2c]" />
+              <span class="text-sm font-extrabold text-gray-800">${tm.nome}</span>
+            </label>`).join('');
+          aoSelecionarTipoMarmita(0);
+        } else {
+          boxTipo.classList.add('hidden');
+          boxGuarnTipo.classList.add('hidden');
+          boxComum.classList.remove('hidden');
+          labelTamanho.textContent = '1. Escolha o Tamanho *';
+          const tamanhosPadrao = cardapio.tamanhos ? Object.values(cardapio.tamanhos) : [];
+          renderTamanhosDaSelecao(tamanhosPadrao);
 
-        document.getElementById('opcoesSaladas').innerHTML = saladas.length ? saladas.map(s => `
-          <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
-            <input type="checkbox" name="marmitaSalada" value="${s}" class="accent-[#ea1d2c] w-4 h-4" />
-            <span class="font-medium text-gray-800">${s}</span>
-          </label>`).join('') : `<p class="text-xs text-gray-400">Sem saladas cadastradas.</p>`;
+          const carnes = (cardapio.carnes || '').split('\n').map(s => s.trim()).filter(Boolean);
+          const acomp = (cardapio.acompanhamentos || '').split('\n').map(s => s.trim()).filter(Boolean);
+          const saladas = (cardapio.saladas || '').split('\n').map(s => s.trim()).filter(Boolean);
+
+          document.getElementById('opcoesCarnes').innerHTML = carnes.length ? carnes.map(c => `
+            <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
+              <input type="checkbox" name="marmitaCarne" value="${c}" class="accent-[#ea1d2c] w-4 h-4" />
+              <span class="font-medium text-gray-800">${c}</span>
+            </label>`).join('') : `<p class="text-xs text-gray-400">Sem opções cadastradas.</p>`;
+
+          document.getElementById('opcoesAcompanhamentos').innerHTML = acomp.length ? acomp.map(a => `
+            <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
+              <input type="checkbox" name="marmitaAcomp" value="${a}" checked class="accent-[#ea1d2c] w-4 h-4" />
+              <span class="font-medium text-gray-800">${a}</span>
+            </label>`).join('') : `<p class="text-xs text-gray-400">Sem acompanhamentos cadastrados.</p>`;
+
+          document.getElementById('opcoesSaladas').innerHTML = saladas.length ? saladas.map(s => `
+            <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
+              <input type="checkbox" name="marmitaSalada" value="${s}" class="accent-[#ea1d2c] w-4 h-4" />
+              <span class="font-medium text-gray-800">${s}</span>
+            </label>`).join('') : `<p class="text-xs text-gray-400">Sem saladas cadastradas.</p>`;
+        }
       }
 
-      const produtos = l.produtos ? Object.entries(l.produtos) : [];
-      const prodContainer = document.getElementById('listaProdutosLoja');
-      if (produtos.length === 0) {
-        prodContainer.innerHTML = `<p class="text-xs text-gray-400 col-span-full">Nenhuma bebida ou adicional cadastrado.</p>`;
+      const produtosEntries = l.produtos
+        ? Object.entries(l.produtos).filter(([, p]) => p.disponivel !== false)
+        : [];
+
+      const categoriasUnicas = ['Todas', ...new Set(
+        produtosEntries.map(([, p]) => String(p.categoria || '').trim()).filter(Boolean)
+      )];
+
+      const filtroCatEl = document.getElementById('filtroCategoriasLoja');
+      if (categoriasUnicas.length > 1) {
+        filtroCatEl.innerHTML = categoriasUnicas.map(cat => {
+          const ativa = categoriaAtivaLoja === cat;
+          return `<button onclick="selecionarCategoriaLoja('${cat.replace(/'/g, "\\'")}')"
+            class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${ativa ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${cat}</button>`;
+        }).join('');
       } else {
-        prodContainer.innerHTML = produtos.map(([pid, p]) => `
+        filtroCatEl.innerHTML = '';
+      }
+
+      const produtosFiltrados = categoriaAtivaLoja === 'Todas'
+        ? produtosEntries
+        : produtosEntries.filter(([, p]) => String(p.categoria || '').trim() === categoriaAtivaLoja);
+
+      const prodContainer = document.getElementById('listaProdutosLoja');
+      if (produtosFiltrados.length === 0) {
+        prodContainer.innerHTML = `<p class="text-xs text-gray-400 col-span-full">Nenhum produto disponível nesta categoria.</p>`;
+      } else {
+        prodContainer.innerHTML = produtosFiltrados.map(([pid, p]) => `
           <div class="border border-gray-100 rounded-xl p-3 flex items-center gap-3 hover:border-gray-200 transition">
             <img src="${p.imagem || 'https://placehold.co/100x100/f3f4f6/9ca3af?text=Item'}" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-gray-100" />
             <div class="flex-1 min-w-0">
+              ${p.categoria ? `<span class="text-[10px] font-extrabold uppercase text-[#ea1d2c] block">${p.categoria}</span>` : ''}
               <h4 class="font-bold text-sm text-gray-900 truncate">${p.nome}</h4>
               <p class="text-xs text-gray-500 line-clamp-1">${p.descricao || ''}</p>
               <div class="flex items-center justify-between mt-2">
@@ -787,8 +840,8 @@
     function adicionarProdutoAvulso(pid) {
       const loja = lojasMap[lojaAtualId];
       if (!loja || !loja.aberto) return alert('Esta loja está fechada no momento.');
-      const prod = loja.produtos[pid];
-      if (!prod) return;
+      const prod = loja.produtos && loja.produtos[pid];
+      if (!prod || prod.disponivel === false) return alert('Produto indisponível no momento.');
 
       const existente = carrinho.find(i => i.id === pid);
       if (existente) {
@@ -797,7 +850,7 @@
         carrinho.push({
           id: pid,
           nome: prod.nome,
-          detalhes: prod.descricao || '',
+          detalhes: prod.descricao || prod.categoria || '',
           preco: Number(prod.preco),
           qtd: 1
         });
@@ -826,7 +879,7 @@
 
       const lateral = document.getElementById('sacolaResumoLateral');
       if (carrinho.length === 0) {
-        lateral.innerHTML = 'Sua sacola está vazia. Monte sua marmita ou escolha bebidas ao lado.';
+        lateral.innerHTML = 'Sua sacola está vazia. Escolha seus itens ao lado.';
       } else {
         lateral.innerHTML = carrinho.map((item, idx) => `
           <div class="bg-gray-50 rounded-xl p-2.5 border border-gray-100">
@@ -845,9 +898,9 @@
     }
 
     function abrirCarrinho() {
-      if (carrinho.length === 0) return alert('Adicione pelo menos uma marmitex ou produto antes de finalizar.');
+      if (carrinho.length === 0) return alert('Adicione pelo menos um item antes de finalizar.');
       const loja = lojasMap[lojaAtualId];
-      if (!loja || !loja.aberto) return alert('O restaurante está fechado no momento.');
+      if (!loja || !loja.aberto) return alert('A loja está fechada no momento.');
 
       const selectBairro = document.getElementById('cliBairro');
       const bairros = loja.bairros ? Object.entries(loja.bairros) : [];
@@ -927,7 +980,7 @@
 
     async function enviarPedidoWhatsApp() {
       const loja = lojasMap[lojaAtualId];
-      if (!loja || !loja.aberto) return alert('Este restaurante acabou de fechar.');
+      if (!loja || !loja.aberto) return alert('Esta loja acabou de fechar.');
 
       const codAssemco = document.getElementById('cliCodigoAssemco').value.trim();
       const nome = document.getElementById('cliNome').value.trim();
@@ -1013,7 +1066,7 @@
 
       const mensagem =
 `🍱 *NOVO PEDIDO - ASSEMCO DELIVERY*
-🏪 *Restaurante:* ${loja.nome}
+🏪 *Loja:* ${loja.nome}
 🪪 *Código Associado ASSEMCO:* ${associado.codigo || codAssemco} (VALIDADO)${associado.nome ? `\n📋 *Cadastro ASSEMCO:* ${associado.nome}` : ''}
 ----------------------------------
 👤 *Cliente:* ${nome}
