@@ -235,25 +235,39 @@
               <i class="fa-solid fa-utensils text-[#ea1d2c]"></i> Cardápio Diário e Tipos de Marmita por Dia
             </h3>
             <p class="text-xs text-gray-500 mt-0.5">
-              Cadastre pratos fixos de dias específicos (ex.: <strong>Feijoada só no Sábado</strong>). No dia escolhido, o app mostra só os tipos daquele dia e esconde os demais!
+              Quando um tipo por dia estiver ativo (ex.: <strong>Feijoada no Sábado</strong>), ele entra com suas próprias guarnições e substitui a marmitex comum naquele dia.
             </p>
           </div>
 
-          <!-- NOVO BLOCO: TIPOS DE MARMITA COM DIAS DA SEMANA -->
+          <!-- BLOCO: TIPOS DE MARMITA COM DIAS DA SEMANA E GUARNIÇÃO PRÓPRIA -->
           <div class="bg-amber-50/50 p-3.5 rounded-xl border border-amber-200 space-y-3">
             <div class="flex items-center justify-between flex-wrap gap-1">
               <label class="block text-xs font-extrabold uppercase text-amber-900">
-                Tipos de Marmita (Ex.: Marmitex Normal, Feijoada)
+                Tipos de Marmita por Dia (Ex.: Feijoada no Sábado)
               </label>
               <span id="indicadorDiaHoje" class="text-[11px] font-bold text-amber-800"></span>
             </div>
 
             <div id="listaTiposMarmitaAdmin" class="space-y-2"></div>
 
-            <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-2.5">
-              <p class="text-xs font-extrabold text-gray-800">Adicionar Novo Tipo de Marmita</p>
-              <input id="novoTipoNome" type="text" placeholder="Ex: Marmitex Feijoada ou Marmitex Tradicional"
+            <div class="bg-white p-3.5 rounded-xl border border-amber-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <p id="tituloFormTipoMarmita" class="text-xs font-extrabold text-gray-800">Adicionar Novo Tipo de Marmita</p>
+                <button id="btnCancelarEdicaoTipo" onclick="cancelarEdicaoTipoMarmita()" class="hidden text-[11px] font-bold text-gray-500 hover:text-gray-800 underline">
+                  Cancelar edição
+                </button>
+              </div>
+
+              <input id="novoTipoNome" type="text" placeholder="Ex: Marmitex Feijoada"
                 class="w-full px-3 py-2 rounded-lg border text-xs bg-gray-50" />
+
+              <div>
+                <label class="block text-[11px] font-bold text-gray-700 mb-1">
+                  Guarnições / Acompanhamentos deste prato (um por linha ou separados por vírgula)
+                </label>
+                <textarea id="novoTipoGuarnicoes" rows="2" placeholder="Ex: Arroz branco&#10;Couve refogada&#10;Farofa temperada&#10;Laranja"
+                  class="w-full px-3 py-2 rounded-lg border text-xs bg-gray-50"></textarea>
+              </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input id="novoTipoTam1Nome" type="text" placeholder="Tamanho 1 (Ex: Média)" value="Média"
@@ -298,15 +312,15 @@
                 </div>
               </div>
 
-              <button onclick="adicionarTipoMarmita()" class="w-full py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold transition">
+              <button id="btnSalvarTipoMarmita" onclick="adicionarTipoMarmita()" class="w-full py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold transition">
                 + Salvar Tipo de Marmita
               </button>
             </div>
           </div>
 
-          <!-- TAMANHOS PADRÃO (CASO USE SEM TIPOS ESPECÍFICOS OU COMO FALLBACK) -->
+          <!-- TAMANHOS PADRÃO (MARMITEX COMUM) -->
           <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
-            <label class="block text-xs font-extrabold uppercase text-gray-600">Tamanhos e Valores Padrão da Marmita</label>
+            <label class="block text-xs font-extrabold uppercase text-gray-600">Tamanhos e Valores da Marmitex Comum</label>
             <div id="listaTamanhosAdmin" class="space-y-2"></div>
             <div class="flex gap-2 pt-1">
               <input id="novoTamNome" type="text" placeholder="Ex: Marmita Média" class="flex-1 px-3 py-2 rounded-lg border text-xs bg-white" />
@@ -316,19 +330,19 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Carnes / Misturas de Hoje (uma por linha)</label>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Carnes / Misturas da Marmitex Comum (uma por linha)</label>
             <textarea id="editCarnes" rows="3" placeholder="Bife Acebolado&#10;Frango Grelhado&#10;Bisteca Suína"
               class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Acompanhamentos / Guarnições (um por linha)</label>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Acompanhamentos / Guarnições da Marmitex Comum (um por linha)</label>
             <textarea id="editAcomp" rows="3" placeholder="Arroz Branco&#10;Feijão Carioca&#10;Macarrão ao Alho e Óleo&#10;Farofa"
               class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Saladas de Hoje (uma por linha)</label>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Saladas da Marmitex Comum (uma por linha)</label>
             <textarea id="editSaladas" rows="2" placeholder="Alface e Tomate&#10;Maionese&#10;Beterraba"
               class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"></textarea>
           </div>
@@ -409,6 +423,7 @@
     let ultimoHtmlRelatorioDia = '';
     let ultimoEnvioRelatorioTs = 0;
     let ultimoEnvioPdfTs = 0;
+    let editandoTipoId = null;
 
     document.getElementById('dataRelatorioDia').value = new Date().toISOString().slice(0, 10);
 
@@ -1186,6 +1201,57 @@
       return oficiais;
     }
 
+    function parseListaGuarnicoes(texto) {
+      return String(texto || '')
+        .split(/\n|,/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function iniciarEdicaoTipoMarmita(tmId) {
+      const tipos = (lojaDados && lojaDados.cardapio && lojaDados.cardapio.tiposMarmita) || {};
+      const tm = tipos[tmId];
+      if (!tm) return;
+
+      editandoTipoId = tmId;
+      document.getElementById('tituloFormTipoMarmita').textContent = `Editando Tipo: ${tm.nome}`;
+      document.getElementById('btnCancelarEdicaoTipo').classList.remove('hidden');
+      document.getElementById('btnSalvarTipoMarmita').textContent = 'Salvar Alterações do Tipo';
+
+      document.getElementById('novoTipoNome').value = tm.nome || '';
+      document.getElementById('novoTipoGuarnicoes').value = Array.isArray(tm.guarnicoes)
+        ? tm.guarnicoes.join('\n')
+        : (tm.guarnicoes || '');
+
+      const tams = Array.isArray(tm.tamanhos) ? tm.tamanhos : [];
+      document.getElementById('novoTipoTam1Nome').value = (tams[0] && tams[0].nome) || 'Média';
+      document.getElementById('novoTipoTam1Preco').value = (tams[0] && tams[0].preco) || '';
+      document.getElementById('novoTipoTam2Nome').value = (tams[1] && tams[1].nome) || 'Grande';
+      document.getElementById('novoTipoTam2Preco').value = (tams[1] && tams[1].preco) || '';
+
+      const diasSet = new Set((Array.isArray(tm.dias) ? tm.dias : []).map(Number));
+      document.querySelectorAll('.dia-novo-tipo').forEach(el => {
+        el.checked = diasSet.has(Number(el.value));
+      });
+
+      document.getElementById('novoTipoNome').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function cancelarEdicaoTipoMarmita() {
+      editandoTipoId = null;
+      document.getElementById('tituloFormTipoMarmita').textContent = 'Adicionar Novo Tipo de Marmita';
+      document.getElementById('btnCancelarEdicaoTipo').classList.add('hidden');
+      document.getElementById('btnSalvarTipoMarmita').textContent = '+ Salvar Tipo de Marmita';
+
+      document.getElementById('novoTipoNome').value = '';
+      document.getElementById('novoTipoGuarnicoes').value = '';
+      document.getElementById('novoTipoTam1Nome').value = 'Média';
+      document.getElementById('novoTipoTam1Preco').value = '';
+      document.getElementById('novoTipoTam2Nome').value = 'Grande';
+      document.getElementById('novoTipoTam2Preco').value = '';
+      document.querySelectorAll('.dia-novo-tipo').forEach(el => { el.checked = false; });
+    }
+
     function renderPainel() {
       document.getElementById('lojaTitulo').textContent = lojaDados.nome;
       document.getElementById('lojaLogoPreview').src = lojaDados.logo || 'https://placehold.co/100x100/ea1d2c/ffffff?text=LOJA';
@@ -1211,11 +1277,10 @@
       document.getElementById('editAcomp').value = cardapio.acompanhamentos || '';
       document.getElementById('editSaladas').value = cardapio.saladas || '';
 
-      // Renderiza Tipos de Marmita por Dia da Semana
       const tiposMarmita = cardapio.tiposMarmita ? Object.entries(cardapio.tiposMarmita) : [];
       const containerTipos = document.getElementById('listaTiposMarmitaAdmin');
       if (!tiposMarmita.length) {
-        containerTipos.innerHTML = `<p class="text-xs text-gray-500">Nenhum tipo específico cadastrado (usando tamanhos padrão todos os dias).</p>`;
+        containerTipos.innerHTML = `<p class="text-xs text-gray-500">Nenhum tipo por dia cadastrado (usando marmitex comum).</p>`;
       } else {
         containerTipos.innerHTML = tiposMarmita.map(([tmId, tm]) => {
           const diasArr = Array.isArray(tm.dias) ? tm.dias.map(Number) : [];
@@ -1225,21 +1290,31 @@
             : 'Nenhum dia';
           const precosTexto = Array.isArray(tm.tamanhos) && tm.tamanhos.length
             ? tm.tamanhos.map(t => `${t.nome}: ${formatBRL(t.preco)}`).join(' • ')
-            : 'Usa tamanhos padrão';
+            : 'Sem tamanhos';
+          const guarnicoesLista = Array.isArray(tm.guarnicoes) ? tm.guarnicoes : parseListaGuarnicoes(tm.guarnicoes);
+          const guarnicoesTexto = guarnicoesLista.length ? guarnicoesLista.join(', ') : 'Sem guarnições cadastradas';
 
           return `
             <div class="bg-white p-3 rounded-xl border ${visivelHoje ? 'border-emerald-300' : 'border-gray-200'} flex items-start justify-between gap-2">
-              <div class="text-xs">
+              <div class="text-xs space-y-1">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-extrabold text-gray-900 text-sm">${tm.nome}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${visivelHoje ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'}">
                     ${visivelHoje ? '● Visível Hoje no App' : 'Oculto Hoje'}
                   </span>
                 </div>
-                <p class="text-gray-600 font-semibold mt-1"><i class="fa-regular fa-calendar mr-1"></i> Dias: ${diasTexto}</p>
-                <p class="text-gray-500 mt-0.5">${precosTexto}</p>
+                <p class="text-gray-600 font-semibold"><i class="fa-regular fa-calendar mr-1"></i> Dias: ${diasTexto}</p>
+                <p class="text-gray-700"><span class="font-bold">Guarnições:</span> ${guarnicoesTexto}</p>
+                <p class="text-gray-500">${precosTexto}</p>
               </div>
-              <button onclick="removerTipoMarmita('${tmId}')" class="text-red-500 hover:text-red-700 font-bold text-xs shrink-0">Excluir</button>
+              <div class="flex flex-col gap-1.5 shrink-0">
+                <button onclick="iniciarEdicaoTipoMarmita('${tmId}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs border border-amber-200">
+                  Editar
+                </button>
+                <button onclick="removerTipoMarmita('${tmId}')" class="text-red-500 hover:text-red-700 font-bold text-xs">
+                  Excluir
+                </button>
+              </div>
             </div>`;
         }).join('');
       }
@@ -1300,8 +1375,9 @@
       }).join('') : '<p class="text-xs text-gray-400">Nenhum bairro cadastrado ainda.</p>';
     }
 
-    function adicionarTipoMarmita() {
+    async function adicionarTipoMarmita() {
       const nome = document.getElementById('novoTipoNome').value.trim();
+      const guarnicoes = parseListaGuarnicoes(document.getElementById('novoTipoGuarnicoes').value);
       const tam1Nome = document.getElementById('novoTipoTam1Nome').value.trim() || 'Média';
       const tam1Preco = parseFloat(document.getElementById('novoTipoTam1Preco').value);
       const tam2Nome = document.getElementById('novoTipoTam2Nome').value.trim() || 'Grande';
@@ -1318,19 +1394,24 @@
         tamanhosArr.push({ nome: tam2Nome, preco: tam2Preco });
       }
 
-      db.ref(`restaurantes/${lojaId}/cardapio/tiposMarmita`).push({
+      const dadosTipo = {
         nome,
+        guarnicoes,
         dias,
         tamanhos: tamanhosArr
-      });
+      };
 
-      document.getElementById('novoTipoNome').value = '';
-      document.getElementById('novoTipoTam1Preco').value = '';
-      document.getElementById('novoTipoTam2Preco').value = '';
-      document.querySelectorAll('.dia-novo-tipo').forEach(el => { el.checked = false; });
+      if (editandoTipoId) {
+        await db.ref(`restaurantes/${lojaId}/cardapio/tiposMarmita/${editandoTipoId}`).set(dadosTipo);
+      } else {
+        await db.ref(`restaurantes/${lojaId}/cardapio/tiposMarmita`).push(dadosTipo);
+      }
+
+      cancelarEdicaoTipoMarmita();
     }
 
     function removerTipoMarmita(tmId) {
+      if (editandoTipoId === tmId) cancelarEdicaoTipoMarmita();
       db.ref(`restaurantes/${lojaId}/cardapio/tiposMarmita/${tmId}`).remove();
     }
 
