@@ -159,27 +159,33 @@
             <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Atualizado hoje</span>
           </div>
 
+          <!-- Passo 0: Tipo de Marmita do Dia (quando houver tipos configurados para o dia da semana) -->
+          <div id="boxTipoMarmitaDia" class="hidden mb-5">
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">1. Escolha o Tipo de Marmita de Hoje *</label>
+            <div id="opcoesTipoMarmita" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+
           <!-- Passo 1: Tamanho -->
           <div class="mb-5">
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">1. Escolha o Tamanho *</label>
+            <label id="labelPassoTamanho" class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">2. Escolha o Tamanho *</label>
             <div id="opcoesTamanho" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
           </div>
 
           <!-- Passo 2: Carnes -->
           <div class="mb-5">
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">2. Escolha as Carnes / Misturas</label>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Carnes / Misturas</label>
             <div id="opcoesCarnes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
 
           <!-- Passo 3: Acompanhamentos -->
           <div class="mb-5">
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">3. Acompanhamentos / Guarnições</label>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Acompanhamentos / Guarnições</label>
             <div id="opcoesAcompanhamentos" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
 
           <!-- Passo 4: Saladas -->
           <div class="mb-4">
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">4. Saladas</label>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-2">Saladas</label>
             <div id="opcoesSaladas" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
 
@@ -346,6 +352,7 @@
     let carrinho = [];
     let aguardandoRetornoWhatsApp = false;
     let timerRetornoNormal = null;
+    let tiposDoDiaAtuais = [];
 
     db.ref('restaurantes').on('value', (snap) => {
       lojasMap = snap.val() || {};
@@ -577,6 +584,32 @@
       document.getElementById('viewHome').classList.remove('hidden');
     }
 
+    function renderTamanhosDaSelecao(tamanhosLista) {
+      const tamContainer = document.getElementById('opcoesTamanho');
+      if (!tamanhosLista || tamanhosLista.length === 0) {
+        tamContainer.innerHTML = `<p class="text-xs text-gray-400 col-span-full">Nenhum tamanho cadastrado hoje.</p>`;
+        return;
+      }
+      tamContainer.innerHTML = tamanhosLista.map((t, idx) => `
+        <label class="cursor-pointer border rounded-xl p-3 flex items-center justify-between hover:border-red-300 transition has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/50">
+          <div class="flex items-center gap-2">
+            <input type="radio" name="marmitaTamanho" value="${idx}" data-nome="${t.nome}" data-preco="${t.preco}" ${idx === 0 ? 'checked' : ''} class="accent-[#ea1d2c]" />
+            <span class="text-sm font-bold text-gray-800">${t.nome}</span>
+          </div>
+          <span class="text-sm font-extrabold ifood-red-text">${formatBRL(t.preco)}</span>
+        </label>`).join('');
+    }
+
+    function aoSelecionarTipoMarmita(idx) {
+      const tipo = tiposDoDiaAtuais[idx];
+      const cardapio = (lojasMap[lojaAtualId] && lojasMap[lojaAtualId].cardapio) || {};
+      const tamanhosPadrao = cardapio.tamanhos ? Object.values(cardapio.tamanhos) : [];
+      const tamanhosUsar = (tipo && Array.isArray(tipo.tamanhos) && tipo.tamanhos.length)
+        ? tipo.tamanhos
+        : tamanhosPadrao;
+      renderTamanhosDaSelecao(tamanhosUsar);
+    }
+
     function renderDetalhesLoja(id) {
       const l = lojasMap[id];
       if (!l) return;
@@ -607,24 +640,33 @@
         </div>`;
 
       const cardapio = l.cardapio || {};
-      const tamanhos = cardapio.tamanhos ? Object.entries(cardapio.tamanhos) : [];
+      const hojeDia = new Date().getDay();
+      const todosTipos = cardapio.tiposMarmita ? Object.values(cardapio.tiposMarmita) : [];
+      tiposDoDiaAtuais = todosTipos.filter(tm => Array.isArray(tm.dias) && tm.dias.map(Number).includes(hojeDia));
+
+      const boxTipo = document.getElementById('boxTipoMarmitaDia');
+      const opcoesTipo = document.getElementById('opcoesTipoMarmita');
+      const labelTamanho = document.getElementById('labelPassoTamanho');
+
+      if (tiposDoDiaAtuais.length > 0) {
+        boxTipo.classList.remove('hidden');
+        labelTamanho.textContent = '2. Escolha o Tamanho *';
+        opcoesTipo.innerHTML = tiposDoDiaAtuais.map((tm, idx) => `
+          <label class="cursor-pointer border rounded-xl p-3 flex items-center gap-2.5 hover:border-red-300 transition has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/50">
+            <input type="radio" name="tipoMarmitaDia" value="${idx}" onchange="aoSelecionarTipoMarmita(${idx})" ${idx === 0 ? 'checked' : ''} class="accent-[#ea1d2c]" />
+            <span class="text-sm font-extrabold text-gray-800">${tm.nome}</span>
+          </label>`).join('');
+        aoSelecionarTipoMarmita(0);
+      } else {
+        boxTipo.classList.add('hidden');
+        labelTamanho.textContent = '1. Escolha o Tamanho *';
+        const tamanhosPadrao = cardapio.tamanhos ? Object.values(cardapio.tamanhos) : [];
+        renderTamanhosDaSelecao(tamanhosPadrao);
+      }
+
       const carnes = (cardapio.carnes || '').split('\n').map(s => s.trim()).filter(Boolean);
       const acomp = (cardapio.acompanhamentos || '').split('\n').map(s => s.trim()).filter(Boolean);
       const saladas = (cardapio.saladas || '').split('\n').map(s => s.trim()).filter(Boolean);
-
-      const tamContainer = document.getElementById('opcoesTamanho');
-      if (tamanhos.length === 0) {
-        tamContainer.innerHTML = `<p class="text-xs text-gray-400 col-span-full">Nenhum tamanho cadastrado hoje.</p>`;
-      } else {
-        tamContainer.innerHTML = tamanhos.map(([key, t], idx) => `
-          <label class="cursor-pointer border rounded-xl p-3 flex items-center justify-between hover:border-red-300 transition has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/50">
-            <div class="flex items-center gap-2">
-              <input type="radio" name="marmitaTamanho" value="${key}" data-nome="${t.nome}" data-preco="${t.preco}" ${idx === 0 ? 'checked' : ''} class="accent-[#ea1d2c]" />
-              <span class="text-sm font-bold text-gray-800">${t.nome}</span>
-            </div>
-            <span class="text-sm font-extrabold ifood-red-text">${formatBRL(t.preco)}</span>
-          </label>`).join('');
-      }
 
       document.getElementById('opcoesCarnes').innerHTML = carnes.length ? carnes.map(c => `
         <label class="cursor-pointer border border-gray-200 rounded-xl px-3 py-2.5 flex items-center gap-2.5 text-sm hover:bg-gray-50 has-[:checked]:border-[#ea1d2c] has-[:checked]:bg-red-50/40">
@@ -673,6 +715,15 @@
       const tamInput = document.querySelector('input[name="marmitaTamanho"]:checked');
       if (!tamInput) return alert('Selecione o tamanho da marmitex.');
 
+      let nomeMarmita = `Marmitex (${tamInput.dataset.nome})`;
+      if (tiposDoDiaAtuais.length > 0) {
+        const tipoSel = document.querySelector('input[name="tipoMarmitaDia"]:checked');
+        const tipoObj = tipoSel ? tiposDoDiaAtuais[Number(tipoSel.value)] : tiposDoDiaAtuais[0];
+        if (tipoObj && tipoObj.nome) {
+          nomeMarmita = `${tipoObj.nome} (${tamInput.dataset.nome})`;
+        }
+      }
+
       const carnes = [...document.querySelectorAll('input[name="marmitaCarne"]:checked')].map(i => i.value);
       const acomp = [...document.querySelectorAll('input[name="marmitaAcomp"]:checked')].map(i => i.value);
       const saladas = [...document.querySelectorAll('input[name="marmitaSalada"]:checked')].map(i => i.value);
@@ -686,7 +737,7 @@
 
       carrinho.push({
         id: 'marmita_' + Date.now(),
-        nome: `Marmitex (${tamInput.dataset.nome})`,
+        nome: nomeMarmita,
         detalhes: detalhes.join(' | ') || 'Padrão do dia',
         preco: Number(tamInput.dataset.preco),
         qtd: 1
