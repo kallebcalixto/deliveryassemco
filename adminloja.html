@@ -415,7 +415,7 @@
               <i class="fa-solid fa-boxes-stacked text-[#ea1d2c]"></i> Catálogo Universal de Produtos da Loja
             </h3>
             <p class="text-xs text-gray-500 mt-0.5">
-              Ideal para <strong>Farmácia, Armarinho, Chocolates/Cacau Show, Presentes, Mercado e outros comércios</strong> em Colombo.
+              Ideal para <strong>Farmácia, Armarinho, Chocolates/Cacau Show, Presentes, Mercado e outros comércios</strong> em Colombo. Quando o estoque chega a <strong>0</strong>, o site marca como esgotado automaticamente.
             </p>
           </div>
 
@@ -424,9 +424,10 @@
             <input id="prodComCategoria" type="text" placeholder="Categoria (Ex: Chocolates)" class="px-3 py-2.5 rounded-xl border text-sm" />
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <input id="prodComPreco" type="number" step="0.01" placeholder="Preço R$ (Ex: 49.90)" class="px-3 py-2.5 rounded-xl border text-sm" />
-            <input id="prodComDesc" type="text" placeholder="Descrição / marca / tamanho (opcional)" class="px-3 py-2.5 rounded-xl border text-sm" />
+            <input id="prodComEstoque" type="number" min="0" step="1" placeholder="Estoque (Ex: 10)" class="px-3 py-2.5 rounded-xl border text-sm" />
+            <input id="prodComDesc" type="text" placeholder="Descrição / marca (opcional)" class="px-3 py-2.5 rounded-xl border text-sm" />
           </div>
 
           <div>
@@ -1096,8 +1097,8 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-black/5 pb-2.5">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-extrabold text-sm text-gray-900">${p.clienteNome || 'Associado'}</span>
-                  <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-gray-900 text-white">Cód: ${p.codigoAssemco || '-'}</span>
+                  <span class="font-extrabold text-sm text-gray-900">${p.clienteNome || 'Cliente'}</span>
+                  ${p.codigoAssemco ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-gray-900 text-white">Cód: ${p.codigoAssemco}</span>` : ''}
                   <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${aceito ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                     ${aceito ? '✔ Pedido Aceito' : '⏳ Pendente'}
                   </span>
@@ -1185,7 +1186,7 @@
           restauranteId: lojaId,
           restauranteNome: nomeLoja,
           data: dataVenda,
-          cliente: `${atual.codigoAssemco ? atual.codigoAssemco + ' - ' : ''}${atual.clienteNome || 'Associado'}`,
+          cliente: `${atual.codigoAssemco ? atual.codigoAssemco + ' - ' : ''}${atual.clienteNome || 'Cliente'}`,
           subtotal,
           taxa,
           total,
@@ -1230,7 +1231,7 @@
         </div>
         <div style="margin-bottom:8px;">
           <div><strong>Cliente:</strong> ${p.clienteNome || '-'}</div>
-          <div><strong>Cód. ASSEMCO:</strong> ${p.codigoAssemco || '-'}</div>
+          ${p.codigoAssemco ? `<div><strong>Cód. ASSEMCO:</strong> ${p.codigoAssemco}</div>` : ''}
           <div><strong>WhatsApp:</strong> ${p.clienteWhatsapp || '-'}</div>
           <div><strong>Endereço:</strong> ${p.enderecoCompleto || '-'}</div>
           <div><strong>Pagamento:</strong> ${p.pagamento || '-'}</div>
@@ -1338,7 +1339,7 @@
       const isComercio = segmento === 'comercio';
 
       const badgeSeg = document.getElementById('badgeSegmentoLoja');
-      badgeSeg.textContent = isComercio ? 'Outros Segmentos (Catálogo)' : 'Restaurante';
+      badgeSeg.textContent = isComercio ? 'Outros Segmentos (Estoque)' : 'Restaurante';
       badgeSeg.className = isComercio
         ? 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800'
         : 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
@@ -1425,35 +1426,53 @@
         </div>`).join('') : '<p class="text-xs text-gray-400">Nenhum tamanho cadastrado.</p>';
 
       const produtos = lojaDados.produtos ? Object.entries(lojaDados.produtos) : [];
-      const htmlProdutos = produtos.length ? produtos.map(([pid, p]) => {
+      document.getElementById('listaProdutosRestAdmin').innerHTML = produtos.length ? produtos.map(([pid, p]) => {
         const disponivel = p.disponivel !== false;
         return `
           <div class="flex items-center justify-between gap-2 bg-gray-50 p-2.5 rounded-xl border text-xs ${disponivel ? '' : 'opacity-65'}">
             <div class="flex items-center gap-2.5 min-w-0">
               <img src="${p.imagem || 'https://placehold.co/60x60'}" class="w-10 h-10 rounded-lg object-cover shrink-0" />
               <div class="min-w-0">
+                <p class="font-bold text-gray-900 truncate">${p.nome}</p>
+                <p class="text-[#ea1d2c] font-extrabold">${formatBRL(p.preco)}</p>
+              </div>
+            </div>
+            <button onclick="removerProduto('${pid}')" class="text-red-500 hover:text-red-700 font-bold px-2">Remover</button>
+          </div>`;
+      }).join('') : '<p class="text-xs text-gray-400">Nenhum produto cadastrado ainda.</p>';
+
+      document.getElementById('listaProdutosComercioAdmin').innerHTML = produtos.length ? produtos.map(([pid, p]) => {
+        const temEstoqueControlado = p.estoque !== undefined && p.estoque !== null && p.estoque !== '';
+        const qtdEstoque = temEstoqueControlado ? Math.max(0, Number(p.estoque || 0)) : null;
+        const disponivel = p.disponivel !== false && (qtdEstoque === null || qtdEstoque > 0);
+
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-gray-50 p-3 rounded-xl border text-xs ${disponivel ? '' : 'opacity-75'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="${p.imagem || 'https://placehold.co/60x60'}" class="w-11 h-11 rounded-lg object-cover shrink-0" />
+              <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <p class="font-bold text-gray-900 truncate">${p.nome}</p>
                   ${p.categoria ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border text-gray-600">${p.categoria}</span>` : ''}
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${disponivel ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}">
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${disponivel ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
                     ${disponivel ? 'Disponível' : 'Esgotado'}
                   </span>
                 </div>
-                <p class="text-[#ea1d2c] font-extrabold">${formatBRL(p.preco)}</p>
+                <p class="text-[#ea1d2c] font-extrabold mt-0.5">${formatBRL(p.preco)} • <span class="text-gray-800">${qtdEstoque !== null ? `Estoque: ${qtdEstoque} un.` : 'Estoque livre'}</span></p>
                 ${p.descricao ? `<p class="text-[11px] text-gray-500 truncate">${p.descricao}</p>` : ''}
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button onclick="alternarDisponibilidadeProduto('${pid}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-gray-100 border font-bold text-[11px] text-gray-800">
-                ${disponivel ? 'Esgotar' : 'Ativar'}
+
+            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+              <button onclick="ajustarEstoqueProduto('${pid}', -1)" class="px-2 py-1 rounded-lg bg-white hover:bg-gray-100 border font-extrabold text-xs">-1</button>
+              <button onclick="ajustarEstoqueProduto('${pid}', 1)" class="px-2 py-1 rounded-lg bg-white hover:bg-gray-100 border font-extrabold text-xs">+1</button>
+              <button onclick="definirEstoqueProduto('${pid}')" class="px-2.5 py-1 rounded-lg bg-gray-900 hover:bg-black text-white font-bold text-[11px]">
+                Qtd.
               </button>
               <button onclick="removerProduto('${pid}')" class="text-red-500 hover:text-red-700 font-bold px-1.5">Remover</button>
             </div>
           </div>`;
       }).join('') : '<p class="text-xs text-gray-400">Nenhum produto cadastrado ainda.</p>';
-
-      document.getElementById('listaProdutosRestAdmin').innerHTML = htmlProdutos;
-      document.getElementById('listaProdutosComercioAdmin').innerHTML = htmlProdutos;
 
       const bairros = lojaDados.bairros ? Object.entries(lojaDados.bairros) : [];
       document.getElementById('listaBairrosAdmin').innerHTML = bairros.length ? bairros.map(([bid, b]) => {
@@ -1489,6 +1508,31 @@
             `}
           </div>`;
       }).join('') : '<p class="text-xs text-gray-400">Nenhum bairro cadastrado ainda.</p>';
+    }
+
+    async function ajustarEstoqueProduto(pid, delta) {
+      const prod = lojaDados && lojaDados.produtos && lojaDados.produtos[pid];
+      if (!prod) return;
+      const atual = Math.max(0, Number(prod.estoque || 0));
+      const novaQtd = Math.max(0, atual + Number(delta || 0));
+      await db.ref(`restaurantes/${lojaId}/produtos/${pid}`).update({
+        estoque: novaQtd,
+        disponivel: novaQtd > 0
+      });
+    }
+
+    async function definirEstoqueProduto(pid) {
+      const prod = lojaDados && lojaDados.produtos && lojaDados.produtos[pid];
+      if (!prod) return;
+      const atual = Math.max(0, Number(prod.estoque || 0));
+      const digitado = prompt(`Informe a quantidade em estoque para "${prod.nome}":`, String(atual));
+      if (digitado === null) return;
+      const novaQtd = parseInt(digitado, 10);
+      if (isNaN(novaQtd) || novaQtd < 0) return alert('Informe um número inteiro igual ou maior que zero.');
+      await db.ref(`restaurantes/${lojaId}/produtos/${pid}`).update({
+        estoque: novaQtd,
+        disponivel: novaQtd > 0
+      });
     }
 
     async function adicionarTipoMarmita() {
@@ -1567,29 +1611,39 @@
       const file = fileInput.files[0];
 
       if (!nome || isNaN(preco)) return alert('Informe nome e preço do produto.');
-      const imagem = await comprimirImagem(file, 360);
 
-      await db.ref(`restaurantes/${lojaId}/produtos`).push({
+      let estoqueNum = null;
+      if (isCom) {
+        const rawEst = document.getElementById('prodComEstoque').value.trim();
+        if (rawEst !== '') {
+          estoqueNum = parseInt(rawEst, 10);
+          if (isNaN(estoqueNum) || estoqueNum < 0) return alert('Informe uma quantidade de estoque válida (0 ou maior).');
+        } else {
+          estoqueNum = 0;
+        }
+      }
+
+      const imagem = await comprimirImagem(file, 360);
+      const payload = {
         nome,
         preco,
         descricao,
         categoria,
         imagem,
-        disponivel: true
-      });
+        disponivel: isCom ? (estoqueNum > 0) : true
+      };
+      if (isCom) payload.estoque = estoqueNum;
+
+      await db.ref(`restaurantes/${lojaId}/produtos`).push(payload);
 
       document.getElementById(isCom ? 'prodComNome' : 'prodRestNome').value = '';
       document.getElementById(isCom ? 'prodComPreco' : 'prodRestPreco').value = '';
       document.getElementById(isCom ? 'prodComDesc' : 'prodRestDesc').value = '';
-      if (isCom) document.getElementById('prodComCategoria').value = '';
+      if (isCom) {
+        document.getElementById('prodComCategoria').value = '';
+        document.getElementById('prodComEstoque').value = '';
+      }
       fileInput.value = '';
-    }
-
-    function alternarDisponibilidadeProduto(pid) {
-      const prod = lojaDados && lojaDados.produtos && lojaDados.produtos[pid];
-      if (!prod) return;
-      const atual = prod.disponivel !== false;
-      db.ref(`restaurantes/${lojaId}/produtos/${pid}/disponivel`).set(!atual);
     }
 
     function removerProduto(pid) {
