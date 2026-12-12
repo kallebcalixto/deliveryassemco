@@ -361,6 +361,22 @@
       return seg === 'comercio' || seg === 'outros' || seg === 'universal';
     }
 
+    function produtoEstaDisponivel(prodObj) {
+      if (!prodObj || prodObj.disponivel === false) return false;
+      if (prodObj.estoque !== undefined && prodObj.estoque !== null && prodObj.estoque !== '') {
+        return Number(prodObj.estoque || 0) > 0;
+      }
+      return true;
+    }
+
+    function limiteEstoqueProduto(prodObj) {
+      if (!prodObj) return Infinity;
+      if (prodObj.estoque !== undefined && prodObj.estoque !== null && prodObj.estoque !== '') {
+        return Math.max(0, Number(prodObj.estoque || 0));
+      }
+      return Infinity;
+    }
+
     function exigeCodigoAssemco() {
       const pag = String((document.getElementById('cliPagamento') && document.getElementById('cliPagamento').value) || '');
       return pag.toLowerCase().includes('convenio');
@@ -589,7 +605,7 @@
           const menorPreco = tamanhos.length ? Math.min(...tamanhos.map(t => Number(t.preco || 0))) : 0;
           subLinha = menorPreco > 0 ? `Marmitex a partir de ${formatBRL(menorPreco)}` : 'Cardápio disponível';
         } else {
-          const prods = l.produtos ? Object.values(l.produtos).filter(p => p.disponivel !== false) : [];
+          const prods = l.produtos ? Object.values(l.produtos).filter(produtoEstaDisponivel) : [];
           const menorProd = prods.length ? Math.min(...prods.map(p => Number(p.preco || 0))) : 0;
           subLinha = menorProd > 0 ? `${prods.length} produto(s) • A partir de ${formatBRL(menorProd)}` : `${l.categoria || 'Catálogo de produtos'}`;
         }
@@ -784,7 +800,7 @@
       }
 
       const produtosEntries = l.produtos
-        ? Object.entries(l.produtos).filter(([, p]) => p.disponivel !== false)
+        ? Object.entries(l.produtos).filter(([, p]) => produtoEstaDisponivel(p))
         : [];
 
       const categoriasUnicas = ['Todas', ...new Set(
@@ -808,23 +824,31 @@
 
       const prodContainer = document.getElementById('listaProdutosLoja');
       if (produtosFiltrados.length === 0) {
-        prodContainer.innerHTML = `<p class="text-xs text-gray-400 col-span-full">Nenhum produto disponível nesta categoria.</p>`;
+        prodContainer.innerHTML = `<p class="text-xs text-gray-400 col-span-full">Nenhum produto disponível no momento.</p>`;
       } else {
-        prodContainer.innerHTML = produtosFiltrados.map(([pid, p]) => `
-          <div class="border border-gray-100 rounded-xl p-3 flex items-center gap-3 hover:border-gray-200 transition">
-            <img src="${p.imagem || 'https://placehold.co/100x100/f3f4f6/9ca3af?text=Item'}" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-gray-100" />
-            <div class="flex-1 min-w-0">
-              ${p.categoria ? `<span class="text-[10px] font-extrabold uppercase text-[#ea1d2c] block">${p.categoria}</span>` : ''}
-              <h4 class="font-bold text-sm text-gray-900 truncate">${p.nome}</h4>
-              <p class="text-xs text-gray-500 line-clamp-1">${p.descricao || ''}</p>
-              <div class="flex items-center justify-between mt-2">
-                <span class="font-extrabold text-sm text-gray-900">${formatBRL(p.preco)}</span>
-                <button onclick="adicionarProdutoAvulso('${pid}')" class="px-3 py-1 rounded-lg bg-red-50 hover:bg-[#ea1d2c] ifood-red-text hover:text-white font-bold text-xs transition">
-                  + Adicionar
-                </button>
+        prodContainer.innerHTML = produtosFiltrados.map(([pid, p]) => {
+          const temEstoque = p.estoque !== undefined && p.estoque !== null && p.estoque !== '';
+          const qtdEst = temEstoque ? Math.max(0, Number(p.estoque || 0)) : null;
+
+          return `
+            <div class="border border-gray-100 rounded-xl p-3 flex items-center gap-3 hover:border-gray-200 transition">
+              <img src="${p.imagem || 'https://placehold.co/100x100/f3f4f6/9ca3af?text=Item'}" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-gray-100" />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1">
+                  ${p.categoria ? `<span class="text-[10px] font-extrabold uppercase text-[#ea1d2c] truncate">${p.categoria}</span>` : '<span></span>'}
+                  ${qtdEst !== null ? `<span class="text-[10px] font-bold text-gray-500 shrink-0">${qtdEst} disp.</span>` : ''}
+                </div>
+                <h4 class="font-bold text-sm text-gray-900 truncate">${p.nome}</h4>
+                <p class="text-xs text-gray-500 line-clamp-1">${p.descricao || ''}</p>
+                <div class="flex items-center justify-between mt-2">
+                  <span class="font-extrabold text-sm text-gray-900">${formatBRL(p.preco)}</span>
+                  <button onclick="adicionarProdutoAvulso('${pid}')" class="px-3 py-1 rounded-lg bg-red-50 hover:bg-[#ea1d2c] ifood-red-text hover:text-white font-bold text-xs transition">
+                    + Adicionar
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>`).join('');
+            </div>`;
+        }).join('');
       }
     }
 
@@ -874,14 +898,23 @@
       const loja = lojasMap[lojaAtualId];
       if (!loja || !loja.aberto) return alert('Esta loja está fechada no momento.');
       const prod = loja.produtos && loja.produtos[pid];
-      if (!prod || prod.disponivel === false) return alert('Produto indisponível no momento.');
+      if (!prod || !produtoEstaDisponivel(prod)) return alert('Produto esgotado no momento.');
 
+      const maxEst = limiteEstoqueProduto(prod);
       const existente = carrinho.find(i => i.id === pid);
+      const qtdAtual = existente ? existente.qtd : 0;
+
+      if (qtdAtual + 1 > maxEst) {
+        return alert(`Estoque disponível para "${prod.nome}": ${maxEst} unidade(s).`);
+      }
+
       if (existente) {
         existente.qtd += 1;
       } else {
         carrinho.push({
           id: pid,
+          produtoId: pid,
+          controlaEstoque: maxEst !== Infinity,
           nome: prod.nome,
           detalhes: prod.descricao || prod.categoria || '',
           preco: Number(prod.preco),
@@ -892,6 +925,17 @@
     }
 
     function alterarQtdItem(index, delta) {
+      const item = carrinho[index];
+      if (!item) return;
+
+      if (delta > 0 && item.controlaEstoque && lojaAtualId && lojasMap[lojaAtualId]) {
+        const prod = lojasMap[lojaAtualId].produtos && lojasMap[lojaAtualId].produtos[item.produtoId || item.id];
+        const maxEst = limiteEstoqueProduto(prod);
+        if (item.qtd + delta > maxEst) {
+          return alert(`Estoque disponível para "${item.nome}": ${maxEst} unidade(s).`);
+        }
+      }
+
       carrinho[index].qtd += delta;
       if (carrinho[index].qtd <= 0) carrinho.splice(index, 1);
       atualizarSacolaUI();
@@ -1011,6 +1055,26 @@
       document.getElementById('chkTotal').textContent = formatBRL(total);
     }
 
+    async function darBaixaEstoqueProdutosPedido() {
+      const itensComEstoque = carrinho.filter(i => i.controlaEstoque && (i.produtoId || i.id));
+      for (const item of itensComEstoque) {
+        const pid = item.produtoId || item.id;
+        const qtdPedida = Number(item.qtd || 1);
+        const prodRef = db.ref(`restaurantes/${lojaAtualId}/produtos/${pid}`);
+        await prodRef.transaction((atual) => {
+          if (!atual) return atual;
+          if (atual.estoque === undefined || atual.estoque === null || atual.estoque === '') return atual;
+          const saldoAtual = Math.max(0, Number(atual.estoque || 0));
+          const novoSaldo = Math.max(0, saldoAtual - qtdPedida);
+          return {
+            ...atual,
+            estoque: novoSaldo,
+            disponivel: novoSaldo > 0
+          };
+        });
+      }
+    }
+
     async function enviarPedidoWhatsApp() {
       const loja = lojasMap[lojaAtualId];
       if (!loja || !loja.aberto) return alert('Esta loja acabou de fechar.');
@@ -1044,6 +1108,18 @@
 
       if (!nome || !whatsapp || selectBairro.value === '' || !complemento) {
         return alert('Preencha seu nome, WhatsApp, bairro e número/complemento de entrega.');
+      }
+
+      for (const item of carrinho) {
+        if (item.controlaEstoque && (item.produtoId || item.id)) {
+          const pid = item.produtoId || item.id;
+          const snapProd = await db.ref(`restaurantes/${lojaAtualId}/produtos/${pid}`).once('value');
+          const prodAtual = snapProd.val();
+          const saldo = prodAtual && prodAtual.estoque !== undefined ? Number(prodAtual.estoque || 0) : Infinity;
+          if (!prodAtual || prodAtual.disponivel === false || saldo < item.qtd) {
+            return alert(`Estoque insuficiente para "${item.nome}". Disponível agora: ${saldo === Infinity ? 0 : saldo}.`);
+          }
+        }
       }
 
       const optBairro = selectBairro.options[selectBairro.selectedIndex];
@@ -1093,8 +1169,9 @@
 
       try {
         await db.ref(`pedidos_loja/${lojaAtualId}`).push(pedidoObj);
+        await darBaixaEstoqueProdutosPedido();
       } catch (e) {
-        console.error('Erro ao salvar pedido no Firebase:', e);
+        console.error('Erro ao salvar pedido ou atualizar estoque no Firebase:', e);
       }
 
       const linhasItens = carrinho.map(i =>
