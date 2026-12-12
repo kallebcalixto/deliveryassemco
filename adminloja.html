@@ -228,14 +228,85 @@
           <div id="listaNotasEnviadasLoja" class="space-y-1.5 pt-2 border-t text-xs"></div>
         </div>
 
-        <!-- 1. CARDÁPIO DIÁRIO DA MARMITEX -->
+        <!-- 1. CARDÁPIO DIÁRIO DA MARMITEX + TIPOS POR DIA DA SEMANA -->
         <div class="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 space-y-4">
-          <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
-            <i class="fa-solid fa-utensils text-[#ea1d2c]"></i> Cardápio Diário da Marmitex
-          </h3>
+          <div>
+            <h3 class="font-extrabold text-base text-gray-900 flex items-center gap-2">
+              <i class="fa-solid fa-utensils text-[#ea1d2c]"></i> Cardápio Diário e Tipos de Marmita por Dia
+            </h3>
+            <p class="text-xs text-gray-500 mt-0.5">
+              Cadastre pratos fixos de dias específicos (ex.: <strong>Feijoada só no Sábado</strong>). No dia escolhido, o app mostra só os tipos daquele dia e esconde os demais!
+            </p>
+          </div>
 
+          <!-- NOVO BLOCO: TIPOS DE MARMITA COM DIAS DA SEMANA -->
+          <div class="bg-amber-50/50 p-3.5 rounded-xl border border-amber-200 space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-1">
+              <label class="block text-xs font-extrabold uppercase text-amber-900">
+                Tipos de Marmita (Ex.: Marmitex Normal, Feijoada)
+              </label>
+              <span id="indicadorDiaHoje" class="text-[11px] font-bold text-amber-800"></span>
+            </div>
+
+            <div id="listaTiposMarmitaAdmin" class="space-y-2"></div>
+
+            <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-2.5">
+              <p class="text-xs font-extrabold text-gray-800">Adicionar Novo Tipo de Marmita</p>
+              <input id="novoTipoNome" type="text" placeholder="Ex: Marmitex Feijoada ou Marmitex Tradicional"
+                class="w-full px-3 py-2 rounded-lg border text-xs bg-gray-50" />
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input id="novoTipoTam1Nome" type="text" placeholder="Tamanho 1 (Ex: Média)" value="Média"
+                  class="px-2.5 py-1.5 rounded-lg border text-xs" />
+                <input id="novoTipoTam1Preco" type="number" step="0.01" placeholder="Preço Média R$"
+                  class="px-2.5 py-1.5 rounded-lg border text-xs" />
+                <span class="text-[11px] text-gray-400 self-center">Tamanho principal</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input id="novoTipoTam2Nome" type="text" placeholder="Tamanho 2 (Ex: Grande)" value="Grande"
+                  class="px-2.5 py-1.5 rounded-lg border text-xs" />
+                <input id="novoTipoTam2Preco" type="number" step="0.01" placeholder="Preço Grande R$ (opc.)"
+                  class="px-2.5 py-1.5 rounded-lg border text-xs" />
+                <span class="text-[11px] text-gray-400 self-center">Opcional</span>
+              </div>
+
+              <div>
+                <span class="block text-[11px] font-bold text-gray-700 mb-1">Em quais dias da semana este tipo fica visível no app?</span>
+                <div id="checkDiasNovoTipo" class="flex flex-wrap gap-1.5">
+                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                    <input type="checkbox" value="1" class="dia-novo-tipo accent-[#ea1d2c]" /> Seg
+                  </label>
+                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                    <input type="checkbox" value="2" class="dia-novo-tipo accent-[#ea1d2c]" /> Ter
+                  </label>
+                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                    <input type="checkbox" value="3" class="dia-novo-tipo accent-[#ea1d2c]" /> Qua
+                  </label>
+                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                    <input type="checkbox" value="4" class="dia-novo-tipo accent-[#ea1d2c]" /> Qui
+                  </label>
+                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                    <input type="checkbox" value="5" class="dia-novo-tipo accent-[#ea1d2c]" /> Sex
+                  </label>
+                  <label class="px-2.5 py-1 rounded-lg border bg-amber-100 border-amber-300 text-xs font-extrabold cursor-pointer flex items-center gap-1">
+                    <input type="checkbox" value="6" class="dia-novo-tipo accent-[#ea1d2c]" /> Sáb
+                  </label>
+                  <label class="px-2.5 py-1 rounded-lg border bg-gray-50 text-xs font-bold cursor-pointer flex items-center gap-1">
+                    <input type="checkbox" value="0" class="dia-novo-tipo accent-[#ea1d2c]" /> Dom
+                  </label>
+                </div>
+              </div>
+
+              <button onclick="adicionarTipoMarmita()" class="w-full py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold transition">
+                + Salvar Tipo de Marmita
+              </button>
+            </div>
+          </div>
+
+          <!-- TAMANHOS PADRÃO (CASO USE SEM TIPOS ESPECÍFICOS OU COMO FALLBACK) -->
           <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
-            <label class="block text-xs font-extrabold uppercase text-gray-600">Tamanhos e Valores da Marmita</label>
+            <label class="block text-xs font-extrabold uppercase text-gray-600">Tamanhos e Valores Padrão da Marmita</label>
             <div id="listaTamanhosAdmin" class="space-y-2"></div>
             <div class="flex gap-2 pt-1">
               <input id="novoTamNome" type="text" placeholder="Ex: Marmita Média" class="flex-1 px-3 py-2 rounded-lg border text-xs bg-white" />
@@ -317,6 +388,7 @@
   <script>
     const DIAS_INTERVALO_ENVIO = 25;
     const MS_INTERVALO_25_DIAS = DIAS_INTERVALO_ENVIO * 24 * 60 * 60 * 1000;
+    const NOMES_DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
     const firebaseConfig = {
       apiKey: "AIzaSyBAdf7aL98bRAwFx6WeztHv2SQPQTUi7Ac",
@@ -1128,10 +1200,49 @@
         btnStatus.innerHTML = '<i class="fa-solid fa-door-closed"></i> LOJA FECHADA (Clique para Abrir)';
       }
 
+      const hojeDia = new Date().getDay();
+      const indHoje = document.getElementById('indicadorDiaHoje');
+      if (indHoje) {
+        indHoje.textContent = `Hoje é ${NOMES_DIAS_SEMANA[hojeDia]}`;
+      }
+
       const cardapio = lojaDados.cardapio || {};
       document.getElementById('editCarnes').value = cardapio.carnes || '';
       document.getElementById('editAcomp').value = cardapio.acompanhamentos || '';
       document.getElementById('editSaladas').value = cardapio.saladas || '';
+
+      // Renderiza Tipos de Marmita por Dia da Semana
+      const tiposMarmita = cardapio.tiposMarmita ? Object.entries(cardapio.tiposMarmita) : [];
+      const containerTipos = document.getElementById('listaTiposMarmitaAdmin');
+      if (!tiposMarmita.length) {
+        containerTipos.innerHTML = `<p class="text-xs text-gray-500">Nenhum tipo específico cadastrado (usando tamanhos padrão todos os dias).</p>`;
+      } else {
+        containerTipos.innerHTML = tiposMarmita.map(([tmId, tm]) => {
+          const diasArr = Array.isArray(tm.dias) ? tm.dias.map(Number) : [];
+          const visivelHoje = diasArr.includes(hojeDia);
+          const diasTexto = diasArr.length
+            ? diasArr.sort((a, b) => a - b).map(d => NOMES_DIAS_SEMANA[d]).join(', ')
+            : 'Nenhum dia';
+          const precosTexto = Array.isArray(tm.tamanhos) && tm.tamanhos.length
+            ? tm.tamanhos.map(t => `${t.nome}: ${formatBRL(t.preco)}`).join(' • ')
+            : 'Usa tamanhos padrão';
+
+          return `
+            <div class="bg-white p-3 rounded-xl border ${visivelHoje ? 'border-emerald-300' : 'border-gray-200'} flex items-start justify-between gap-2">
+              <div class="text-xs">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-extrabold text-gray-900 text-sm">${tm.nome}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${visivelHoje ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'}">
+                    ${visivelHoje ? '● Visível Hoje no App' : 'Oculto Hoje'}
+                  </span>
+                </div>
+                <p class="text-gray-600 font-semibold mt-1"><i class="fa-regular fa-calendar mr-1"></i> Dias: ${diasTexto}</p>
+                <p class="text-gray-500 mt-0.5">${precosTexto}</p>
+              </div>
+              <button onclick="removerTipoMarmita('${tmId}')" class="text-red-500 hover:text-red-700 font-bold text-xs shrink-0">Excluir</button>
+            </div>`;
+        }).join('');
+      }
 
       const tamanhos = cardapio.tamanhos ? Object.entries(cardapio.tamanhos) : [];
       document.getElementById('listaTamanhosAdmin').innerHTML = tamanhos.length ? tamanhos.map(([tid, t]) => `
@@ -1187,6 +1298,40 @@
             `}
           </div>`;
       }).join('') : '<p class="text-xs text-gray-400">Nenhum bairro cadastrado ainda.</p>';
+    }
+
+    function adicionarTipoMarmita() {
+      const nome = document.getElementById('novoTipoNome').value.trim();
+      const tam1Nome = document.getElementById('novoTipoTam1Nome').value.trim() || 'Média';
+      const tam1Preco = parseFloat(document.getElementById('novoTipoTam1Preco').value);
+      const tam2Nome = document.getElementById('novoTipoTam2Nome').value.trim() || 'Grande';
+      const tam2Preco = parseFloat(document.getElementById('novoTipoTam2Preco').value);
+
+      const dias = [...document.querySelectorAll('.dia-novo-tipo:checked')].map(el => Number(el.value));
+
+      if (!nome) return alert('Informe o nome do tipo de marmita (ex: Marmitex Feijoada).');
+      if (isNaN(tam1Preco) || tam1Preco <= 0) return alert('Informe o preço do tamanho principal.');
+      if (!dias.length) return alert('Marque pelo menos um dia da semana em que este tipo aparece no app.');
+
+      const tamanhosArr = [{ nome: tam1Nome, preco: tam1Preco }];
+      if (!isNaN(tam2Preco) && tam2Preco > 0) {
+        tamanhosArr.push({ nome: tam2Nome, preco: tam2Preco });
+      }
+
+      db.ref(`restaurantes/${lojaId}/cardapio/tiposMarmita`).push({
+        nome,
+        dias,
+        tamanhos: tamanhosArr
+      });
+
+      document.getElementById('novoTipoNome').value = '';
+      document.getElementById('novoTipoTam1Preco').value = '';
+      document.getElementById('novoTipoTam2Preco').value = '';
+      document.querySelectorAll('.dia-novo-tipo').forEach(el => { el.checked = false; });
+    }
+
+    function removerTipoMarmita(tmId) {
+      db.ref(`restaurantes/${lojaId}/cardapio/tiposMarmita/${tmId}`).remove();
     }
 
     function alternarStatusLoja() {
