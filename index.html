@@ -59,7 +59,7 @@
             <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-red-50 ifood-red-text">Delivery</span>
           </div>
           <p class="text-xs text-gray-500 flex items-center gap-1">
-            <i class="fa-solid fa-location-dot ifood-red-text"></i> Exclusivo Associados • Colombo - PR
+            <i class="fa-solid fa-location-dot ifood-red-text"></i> Delivery Colombo - PR
           </p>
         </div>
       </div>
@@ -93,10 +93,10 @@
     <div class="rounded-2xl bg-gradient-to-r from-[#ea1d2c] to-[#b9101d] text-white p-5 md:p-6 mb-6 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
       <div>
         <span class="inline-block text-[11px] uppercase tracking-wider font-bold bg-white/20 px-2.5 py-1 rounded-full mb-2">
-          Convênio Oficial ASSEMCO Colombo
+          Convênio ASSEMCO &amp; Delivery Colombo
         </span>
         <h1 class="text-xl md:text-2xl font-extrabold leading-tight">Peça nas lojas e restaurantes credenciados em Colombo</h1>
-        <p class="text-sm text-red-100 mt-1">Informe seu código de associado no pedido e receba direto no seu endereço.</p>
+        <p class="text-sm text-red-100 mt-1">Use o código ASSEMCO no convênio ou pague via PIX, cartão ou dinheiro.</p>
       </div>
       <div class="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-xs space-y-1 shrink-0 border border-white/20">
         <div class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-circle-check"></i> Pedido direto no WhatsApp</div>
@@ -233,7 +233,7 @@
             <div class="text-xs text-gray-400">Taxa de entrega calculada pelo bairro no checkout.</div>
           </div>
           <button onclick="abrirCarrinho()" class="mt-4 w-full py-3 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-sm transition">
-            Finalizar Pedido e Informar Código ASSEMCO
+            Finalizar Pedido
           </button>
         </div>
       </div>
@@ -244,7 +244,7 @@
   <div id="modalCheckout" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
-        <h3 class="font-extrabold text-lg text-gray-900">Finalizar Pedido ASSEMCO</h3>
+        <h3 class="font-extrabold text-lg text-gray-900">Finalizar Pedido</h3>
         <button onclick="fecharCarrinho()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600">
           <i class="fa-solid fa-xmark"></i>
         </button>
@@ -253,13 +253,23 @@
       <div id="checkoutItens" class="space-y-2.5 mb-5"></div>
 
       <div class="space-y-3.5 border-t border-gray-100 pt-4">
-        <div id="boxCodigoAssemco" class="bg-red-50 border border-red-200 rounded-xl p-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Forma de Pagamento / Convênio *</label>
+          <select id="cliPagamento" onchange="aoMudarFormaPagamento()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:border-[#ea1d2c]">
+            <option value="Convênio ASSEMCO (Desconto em Folha)">Convênio ASSEMCO (Desconto em Folha)</option>
+            <option value="PIX na Entrega">PIX na Entrega</option>
+            <option value="Cartão de Crédito / Débito">Cartão de Crédito / Débito</option>
+            <option value="Dinheiro">Dinheiro</option>
+          </select>
+        </div>
+
+        <div id="boxCodigoAssemco" class="bg-red-50 border border-red-200 rounded-xl p-3 transition">
           <label class="block text-xs font-extrabold uppercase text-[#ea1d2c] mb-1">
-            <i class="fa-solid fa-id-card mr-1"></i> Código de Cliente / Matrícula ASSEMCO *
+            <i class="fa-solid fa-id-card mr-1"></i> Código de Cliente / Matrícula ASSEMCO
           </label>
           <input id="cliCodigoAssemco" type="text" oninput="atualizarStatusCodigoVisual(); atualizarTotaisCheckout();" placeholder="Digite seu código oficial de associado ASSEMCO"
-            class="w-full px-3.5 py-2.5 rounded-lg bg-white border border-red-300 font-bold text-sm focus:outline-none focus:border-[#ea1d2c]" />
-          <p id="statusCodigoAssemco" class="text-[11px] text-red-700 mt-1 font-semibold">Obrigatório: o código precisa estar cadastrado na ASSEMCO.</p>
+            class="w-full px-3.5 py-2.5 rounded-lg bg-white border border-red-300 font-bold text-sm focus:outline-none focus:border-[#ea1d2c] disabled:bg-gray-100 disabled:text-gray-400 disabled:border-gray-200" />
+          <p id="statusCodigoAssemco" class="text-[11px] text-red-700 mt-1 font-semibold">Obrigatório para Convênio ASSEMCO: o código precisa estar cadastrado.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -297,16 +307,6 @@
           <label class="block text-xs font-bold text-gray-700 mb-1">Número, Casa/Apto e Ponto de Referência *</label>
           <input id="cliEndereco" type="text" placeholder="Ex: Nº 120 - Casa 2, próximo ao mercado"
             class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#ea1d2c]" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1">Forma de Pagamento / Convênio *</label>
-          <select id="cliPagamento" onchange="atualizarTotaisCheckout()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:border-[#ea1d2c]">
-            <option value="Convênio ASSEMCO (Desconto em Folha)">Convênio ASSEMCO (Desconto em Folha)</option>
-            <option value="PIX na Entrega">PIX na Entrega</option>
-            <option value="Cartão de Crédito / Débito">Cartão de Crédito / Débito</option>
-            <option value="Dinheiro">Dinheiro</option>
-          </select>
         </div>
       </div>
 
@@ -359,6 +359,30 @@
     function ehComercioUniversal(lojaObj) {
       const seg = String((lojaObj && (lojaObj.tipoLoja || lojaObj.segmentoTipo)) || '').toLowerCase().trim();
       return seg === 'comercio' || seg === 'outros' || seg === 'universal';
+    }
+
+    function exigeCodigoAssemco() {
+      const pag = String((document.getElementById('cliPagamento') && document.getElementById('cliPagamento').value) || '');
+      return pag.toLowerCase().includes('convenio');
+    }
+
+    function aoMudarFormaPagamento() {
+      const input = document.getElementById('cliCodigoAssemco');
+      const box = document.getElementById('boxCodigoAssemco');
+      const msg = document.getElementById('statusCodigoAssemco');
+      if (!input || !box || !msg) return;
+
+      if (!exigeCodigoAssemco()) {
+        input.value = '';
+        input.disabled = true;
+        box.className = 'bg-gray-50 border border-gray-200 rounded-xl p-3 opacity-80';
+        msg.className = 'text-[11px] text-gray-600 mt-1 font-semibold';
+        msg.textContent = 'Não aplicável/obrigatório para PIX, Cartão ou Dinheiro (liberado para qualquer cliente).';
+      } else {
+        input.disabled = false;
+        atualizarStatusCodigoVisual();
+      }
+      atualizarTotaisCheckout();
     }
 
     db.ref('restaurantes').on('value', (snap) => {
@@ -427,11 +451,20 @@
       const msg = document.getElementById('statusCodigoAssemco');
       if (!input || !box || !msg) return;
 
+      if (!exigeCodigoAssemco()) {
+        input.disabled = true;
+        box.className = 'bg-gray-50 border border-gray-200 rounded-xl p-3 opacity-80';
+        msg.className = 'text-[11px] text-gray-600 mt-1 font-semibold';
+        msg.textContent = 'Não aplicável/obrigatório para PIX, Cartão ou Dinheiro (liberado para qualquer cliente).';
+        return;
+      }
+
+      input.disabled = false;
       const valor = input.value.trim();
       if (!valor) {
         box.className = 'bg-red-50 border border-red-200 rounded-xl p-3';
         msg.className = 'text-[11px] text-red-700 mt-1 font-semibold';
-        msg.textContent = 'Obrigatório: o código precisa estar cadastrado na ASSEMCO.';
+        msg.textContent = 'Obrigatório para Convênio ASSEMCO: o código precisa estar cadastrado.';
         return;
       }
 
@@ -460,7 +493,7 @@
       document.getElementById('cliCodigoAssemco').value = '';
       document.getElementById('cliEndereco').value = '';
       document.getElementById('marmitaObs').value = '';
-      atualizarStatusCodigoVisual();
+      aoMudarFormaPagamento();
       atualizarTotaisCheckout();
 
       const modal = document.getElementById('modalPedidoEnviado');
@@ -682,7 +715,7 @@
             </div>
           </div>
           <div class="text-xs bg-gray-50 p-3 rounded-xl border border-gray-100">
-            <span class="font-bold text-gray-700 block">Convênio ASSEMCO</span>
+            <span class="font-bold text-gray-700 block">Convênio &amp; Entrega</span>
             <span class="text-gray-500">${isCom ? 'Escolha seus produtos abaixo' : 'Monte sua marmitex abaixo'}</span>
           </div>
         </div>`;
@@ -908,7 +941,7 @@
         bairros.map(([bid, b]) => `<option value="${b.taxa}" data-bid="${bid}" data-nome="${b.nome}">${b.nome} (+ ${formatBRL(b.taxa)})</option>`).join('');
 
       aoMudarBairroCheckout();
-      atualizarStatusCodigoVisual();
+      aoMudarFormaPagamento();
       renderItensCheckout();
       document.getElementById('modalCheckout').classList.remove('hidden');
     }
@@ -982,27 +1015,31 @@
       const loja = lojasMap[lojaAtualId];
       if (!loja || !loja.aberto) return alert('Esta loja acabou de fechar.');
 
-      const codAssemco = document.getElementById('cliCodigoAssemco').value.trim();
+      const pagamento = document.getElementById('cliPagamento').value;
+      const usaConvenio = exigeCodigoAssemco();
+      const codAssemco = usaConvenio ? document.getElementById('cliCodigoAssemco').value.trim() : '';
       const nome = document.getElementById('cliNome').value.trim();
       const whatsapp = document.getElementById('cliWhatsapp').value.trim();
       const selectBairro = document.getElementById('cliBairro');
       const selectRua = document.getElementById('cliRuaSelect');
       const complemento = document.getElementById('cliEndereco').value.trim();
-      const pagamento = document.getElementById('cliPagamento').value;
 
-      if (!codAssemco) {
-        atualizarStatusCodigoVisual();
-        return alert('Informe o seu Código de Cliente / Matrícula ASSEMCO para continuar.');
-      }
+      let associado = null;
+      if (usaConvenio) {
+        if (!codAssemco) {
+          atualizarStatusCodigoVisual();
+          return alert('Informe o seu Código de Cliente / Matrícula ASSEMCO para pagamento via Convênio.');
+        }
 
-      const associado = buscarAssociadoValido(codAssemco);
-      if (!associado) {
-        atualizarStatusCodigoVisual();
-        return alert('Pedido bloqueado: este código não consta na base de associados da ASSEMCO.');
-      }
-      if (associado.bloqueado) {
-        atualizarStatusCodigoVisual();
-        return alert('Pedido bloqueado: este código de associado ASSEMCO está inativo.');
+        associado = buscarAssociadoValido(codAssemco);
+        if (!associado) {
+          atualizarStatusCodigoVisual();
+          return alert('Pedido bloqueado: este código não consta na base de associados da ASSEMCO.');
+        }
+        if (associado.bloqueado) {
+          atualizarStatusCodigoVisual();
+          return alert('Pedido bloqueado: este código de associado ASSEMCO está inativo.');
+        }
       }
 
       if (!nome || !whatsapp || selectBairro.value === '' || !complemento) {
@@ -1037,8 +1074,8 @@
         lojaNome: loja.nome,
         clienteNome: nome,
         clienteWhatsapp: whatsapp,
-        codigoAssemco: associado.codigo || codAssemco,
-        nomeAssociado: associado.nome || '',
+        codigoAssemco: usaConvenio ? ((associado && associado.codigo) || codAssemco) : '',
+        nomeAssociado: usaConvenio ? ((associado && associado.nome) || '') : '',
         bairro: bairroNome,
         rua: ruaEscolhida,
         complemento,
@@ -1064,10 +1101,13 @@
         `• *${i.qtd}x ${i.nome}* - ${formatBRL(i.preco * i.qtd)}${i.detalhes ? `\n   _${i.detalhes}_` : ''}`
       ).join('\n');
 
+      const linhaCodigoWhats = usaConvenio
+        ? `\n🪪 *Código Associado ASSEMCO:* ${(associado && associado.codigo) || codAssemco} (VALIDADO)${(associado && associado.nome) ? `\n📋 *Cadastro ASSEMCO:* ${associado.nome}` : ''}`
+        : `\n💳 *Modalidade:* Pagamento direto (${pagamento} — sem código ASSEMCO)`;
+
       const mensagem =
 `🍱 *NOVO PEDIDO - ASSEMCO DELIVERY*
-🏪 *Loja:* ${loja.nome}
-🪪 *Código Associado ASSEMCO:* ${associado.codigo || codAssemco} (VALIDADO)${associado.nome ? `\n📋 *Cadastro ASSEMCO:* ${associado.nome}` : ''}
+🏪 *Loja:* ${loja.nome}${linhaCodigoWhats}
 ----------------------------------
 👤 *Cliente:* ${nome}
 📱 *WhatsApp:* ${whatsapp}
